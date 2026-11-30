@@ -13,7 +13,7 @@ resources:
   - namespace.yaml
   - snmp-exporter.yaml
   - monitoring.yaml
-  # Secret/snmp-store-1 is NOT listed: see README.md. Add its SealedSecret here once created.
+  - snmp-store-1.yaml   # SealedSecret; source of truth is snmp-store-1.enc.yaml (SOPS)
 
 configMapGenerator:
   - name: snmp-exporter-config

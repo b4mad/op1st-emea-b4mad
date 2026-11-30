@@ -20,25 +20,20 @@ Alerts (`monitoring.yaml`): unreachable, volume < 20% / < 10% free, predicted fu
 2. **Firewall: allow UDP/161.** `docs/network/inventory.yaml` (Systems repo) records the
    only custom rule as `192.168.0.148 -> 10.144.8.24:22`. Add `192.168.0.148 -> 10.144.8.24
    udp/161` in UniFi. This is why the exporter has a `nodeSelector` on `bridge`.
-3. **Create `Secret/snmp-store-1`** in namespace `b4mad-store-monitoring`, SOPS + SealedSecret
-   like the other apps (see `b4mad-forgejo/offsite-borg-secret.enc.yaml`):
+3. **Secret/snmp-store-1** holds `auth-password` and `priv-password` (the SHA and AES
+   passwords of the DSM user). Source of truth is `snmp-store-1.enc.yaml` (SOPS); the
+   SealedSecret `snmp-store-1.yaml` is derived from it:
 
-   ```yaml
-   apiVersion: v1
-   kind: Secret
-   metadata: {name: snmp-store-1, namespace: b4mad-store-monitoring}
-   type: Opaque
-   stringData:
-     username: prometheus
-     auth-password: <SHA password>
-     priv-password: <AES password>
+   ```bash
+   scripts/sops2sealedsecret --context <ctx> --namespace b4mad-store-monitoring \
+     manifests/applications/b4mad-store-monitoring/snmp-store-1.enc.yaml \
+     manifests/applications/b4mad-store-monitoring/snmp-store-1.yaml --force
    ```
 
-   Then add its sealed file to `kustomization.yaml` `resources:`.
-4. **Register the Argo CD Application**
-   (`op1st-gitops/applications/b4mad-store-monitoring.yaml`, listed in
-   `op1st-gitops/kustomization.yaml`). Merge this *after* steps 1-3, or Argo will show the
-   app Degraded (the pod cannot start without the Secret).
+   The SNMP username (`prometheus`) is a plain env value in `snmp-exporter.yaml`, not a secret.
+4. **Argo CD Application** `op1st-gitops/applications/b4mad-store-monitoring.yaml` is listed in
+   `op1st-gitops/kustomization.yaml`. Steps 1 and 2 are done outside git; until they are,
+   `Store1Unreachable` fires after 15 minutes.
 
 ## Verify
 

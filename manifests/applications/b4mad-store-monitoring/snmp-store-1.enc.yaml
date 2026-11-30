@@ -1,0 +1,34 @@
+apiVersion: v1
+data:
+    auth-password: ENC[AES256_GCM,data:5ItOzNyy2KPKkDYXPIjNQ65qmJzxw2CZDVHTyVoKyO5QJyfIfonwMA==,iv:ZVDbvzIi9VSehUwfcZR2qs4kl6XbpiO53XSp7YsFTQM=,tag:ys1xfuyTNEbIi6H3125Tyg==,type:str]
+    priv-password: ENC[AES256_GCM,data:z0M2haYJ4ZvztfqfipicVzUKEMj8tERWmLnA129LfZoHCgo/KnQunw==,iv:9gX5JIAjrBQEenXw9AgHE7iGZvsfkN8ppoTDgMmRdMo=,tag:f8DEimV+dpGKFTIHGtsjXw==,type:str]
+kind: Secret
+metadata:
+    creationTimestamp: null
+    name: snmp-store-1
+sops:
+    lastmodified: "2026-11-30T11:31:09Z"
+    mac: ENC[AES256_GCM,data:GT1PK1XsnyIBM74XXfc8twUiUHrNCb7zj4XyMFTdLvHV83z52nJ2HjqvzG4+lA7wurg+VTWL4UBNxLdFGPuZI/Ve6CV2AxRY+Fx7GCBZdZXWJGy47uL+rZ6MemHyMhtDf/OEWRDQVATufB3jN+pKmJMZH7R1ef/bK7ttXrsO/6c=,iv:MWWbhkikBWLg5PxagP4sHNlMBLRRvCisZ8SEV1yQCdc=,tag:G6SpoQyqLRZrOK2VUvU3VA==,type:str]
+    pgp:
+        - created_at: "2026-11-30T11:31:09Z"
+          enc: |-
+            -----BEGIN PGP MESSAGE-----
+
+            hQIMAwSHi8yuDIZWAQ//YIgAtnol675XISM9bSJYIcmGAthqDmBB1KedxWUvczht
+            PhReYX74p9SNst05p+FPHYFuBKQzvE8MptKL1RHpAfBFdd67EIaRKTxDdCTgw0cY
+            Z2Ujbj1xrf1+NuxGeyRrFnpzqZGXNQ+UsxEHbIWFbHld08vOAjG490HSTbOr38n8
+            Gezazc0CFnRojQuZCXlYslKE0t4+AEYHKIgPHctCqBiFHjps1AVne14NwuAboH3q
+            tue8SeN1HVwRBx2ZM/uQ8rLU13A0Nm+KdPNbSSh82y2kE+jDBNklv1yj3ys6Uwmo
+            FUeKI7pslOutIqEBNYEzFlixjQFKFSj9xgHZii8rReRPXjUZZ/7zaG822o7VmEQO
+            bFFMfRDRRlyC+FLVd5HqxA803fxyuZ9lJ+zX7zPi3v3Wm7bJzQzfL1G7T7ooRSFW
+            0hBsccZmm8ADkrs2+mjyi+f62NKhwYGvCualcqf/TvCdDbT3muHCaHVjSme9LuAh
+            4Y5zl4RfMlvWo72E7ZW1L7AuOiaX+h0D6qLIBQyHbQLpvMF0/fPg/4CS6YOXLkWv
+            7Rcj+u8K0qcD2t6dp+UzxCHIHcRcbDPFvB9iG5XHuL+v6POccJEg2/IvowkAf/3N
+            cNP8/1HmCEqYQqbNifKs4CN3s92oW3gNKMloSe03Sj3hDtBaZs5UEvh5M3JQ4WPS
+            XgHcA+qacZPly5ctoO3NWSVQ55+KyeC6vWJe2mRMDbhG5v4m6hgC9B2B6dkKEIHy
+            4se3zP9xUymjKstEcOq1PKdaF22QuuoPv31plNDv11xZCvceLJjYjXvZrfX20JY=
+            =KaDC
+            -----END PGP MESSAGE-----
+          fp: 8A07D816280A983BBC35E85C280DB66A3E8C012E
+    encrypted_regex: ^(data|stringData|tls)$
+    version: 3.12.1

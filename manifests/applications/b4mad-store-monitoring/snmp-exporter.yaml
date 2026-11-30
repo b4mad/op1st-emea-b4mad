@@ -27,9 +27,9 @@ spec:
             - --config.file=/etc/snmp/snmp.yml
             - --config.expand-environment-variables
           env:
+            # Not a secret: the SNMPv3 user created in DSM for read-only access.
             - name: SNMP_USERNAME
-              valueFrom:
-                secretKeyRef: {name: snmp-store-1, key: username}
+              value: prometheus
             - name: SNMP_AUTH_PASSWORD
               valueFrom:
                 secretKeyRef: {name: snmp-store-1, key: auth-password}
