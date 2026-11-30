@@ -29,7 +29,7 @@ spec:
           env:
             # Not a secret: the SNMPv3 user created in DSM for read-only access.
             - name: SNMP_USERNAME
-              value: prometheus
+              value: sysops-ro
             - name: SNMP_AUTH_PASSWORD
               valueFrom:
                 secretKeyRef: {name: snmp-store-1, key: auth-password}
