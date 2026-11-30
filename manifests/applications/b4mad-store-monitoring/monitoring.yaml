@@ -1,0 +1,112 @@
+---
+# One scrape = one SNMP walk of store-1, performed by the exporter at /snmp.
+# `instance` is rewritten from the exporter's own address to the device name.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: store-1
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: snmp-exporter
+  endpoints:
+    - port: http
+      path: /snmp
+      interval: 60s
+      scrapeTimeout: 30s
+      params:
+        module: [synology]
+        auth: [synology_v3]
+        target: ["10.144.8.24"]
+      relabelings:
+        - targetLabel: instance
+          replacement: store-1
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: store-1
+  labels:
+    # Only user-workload metrics are needed, so evaluate on the leaf Prometheus.
+    openshift.io/prometheus-rule-evaluation-scope: leaf-prometheus
+spec:
+  groups:
+    - name: store-1
+      rules:
+        - alert: Store1Unreachable
+          expr: up{namespace="b4mad-store-monitoring", instance="store-1"} == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: store-1 (Synology, off-site borg target) cannot be scraped over SNMP
+            description: >-
+              The SNMP scrape of store-1 has failed for 15 minutes. Check SNMP in DSM,
+              the UniFi firewall (UDP/161 from 192.168.0.148) and Secret/snmp-store-1.
+              The forge's off-site backup depends on this box.
+
+        - alert: Store1VolumeFillingUp
+          expr: |
+            1 - (
+              hrstorage_used_units{instance="store-1", hrStorageDescr="/volume1"}
+              / hrstorage_size_units{instance="store-1", hrStorageDescr="/volume1"}
+            ) < 0.20
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: store-1 /volume1 has less than 20% free
+            description: "{{ $value | humanizePercentage }} of /volume1 on store-1 is free. The forge borg repo and other backups live here."
+
+        - alert: Store1VolumeAlmostFull
+          expr: |
+            1 - (
+              hrstorage_used_units{instance="store-1", hrStorageDescr="/volume1"}
+              / hrstorage_size_units{instance="store-1", hrStorageDescr="/volume1"}
+            ) < 0.10
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: store-1 /volume1 has less than 10% free
+            description: "{{ $value | humanizePercentage }} of /volume1 on store-1 is free. borg create will start failing."
+
+        - alert: Store1VolumeFillingUpPredicted
+          expr: |
+            predict_linear(
+              (hrstorage_size_units{instance="store-1", hrStorageDescr="/volume1"}
+                - hrstorage_used_units{instance="store-1", hrStorageDescr="/volume1"})[6h:], 14 * 24 * 3600
+            ) < 0
+          for: 2h
+          labels:
+            severity: warning
+          annotations:
+            summary: store-1 /volume1 is predicted to fill within 14 days
+            description: Based on the last 6h of growth.
+
+        - alert: Store1RaidNotNormal
+          expr: synology_raid_status{instance="store-1"} != 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "store-1 RAID {{ $labels.raidName }} is not normal"
+            description: "raidStatus={{ $value }} (2 repairing, 11 degraded, 12 crashed; see the Synology MIB)."
+
+        - alert: Store1DiskNotNormal
+          expr: synology_disk_status{instance="store-1"} != 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "store-1 disk {{ $labels.diskID }} is not normal"
+            description: "diskStatus={{ $value }} (1 normal, 5 crashed)."
+
+        - alert: Store1SystemFailed
+          expr: synology_system_status{instance="store-1"} != 1 or synology_power_status{instance="store-1"} != 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: store-1 reports a system or power failure
+            description: Check DSM.

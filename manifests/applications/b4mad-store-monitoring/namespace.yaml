@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  annotations:
+    openshift.io/display-name: "Store monitoring — erd/G/eschoss (#B4mad.Net)"
+    openshift.io/description: "SNMP exporter for store-1, the Synology NAS that holds the off-site borg repo of the forge. Scraped by user-workload monitoring; alerts in monitoring.yaml."
+    # Deliberately NOT openshift.io/cluster-monitoring: see docs/runbooks/2026-07-29-forgejo-pvc-alerts.md
+    # in the Systems repo. This namespace stays on the user-workload tier.
+  labels:
+    b4mad.operate-first.cloud/owner: goern.b4mad.net
+  name: b4mad-store-monitoring

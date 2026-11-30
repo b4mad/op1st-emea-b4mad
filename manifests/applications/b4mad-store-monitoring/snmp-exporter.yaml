@@ -1,0 +1,75 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: snmp-exporter
+  labels:
+    app.kubernetes.io/name: snmp-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: snmp-exporter
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: snmp-exporter
+    spec:
+      # The UniFi firewall allows the FRITZ!Box LAN host 192.168.0.148 (bridge) to reach
+      # store-1 (see docs/network in the Systems repo). Pod egress is SNATed to the node
+      # address, so keep the exporter on bridge or the UDP/161 probe is silently dropped.
+      nodeSelector:
+        kubernetes.io/hostname: bridge
+      containers:
+        - name: snmp-exporter
+          image: quay.io/prometheus/snmp-exporter:v0.31.0
+          args:
+            - --config.file=/etc/snmp/snmp.yml
+            - --config.expand-environment-variables
+          env:
+            - name: SNMP_USERNAME
+              valueFrom:
+                secretKeyRef: {name: snmp-store-1, key: username}
+            - name: SNMP_AUTH_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: snmp-store-1, key: auth-password}
+            - name: SNMP_PRIV_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: snmp-store-1, key: priv-password}
+          ports:
+            - name: http
+              containerPort: 9116
+          readinessProbe:
+            httpGet: {path: /-/healthy, port: http}
+          livenessProbe:
+            httpGet: {path: /-/healthy, port: http}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            runAsNonRoot: true
+            seccompProfile: {type: RuntimeDefault}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/snmp
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: snmp-exporter-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: snmp-exporter
+  labels:
+    app.kubernetes.io/name: snmp-exporter
+spec:
+  selector:
+    app.kubernetes.io/name: snmp-exporter
+  ports:
+    - name: http
+      port: 9116
+      targetPort: http
