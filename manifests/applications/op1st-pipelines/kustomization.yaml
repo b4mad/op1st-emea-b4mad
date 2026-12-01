@@ -64,6 +64,21 @@ patches:
             default-type: artifact
             artifact-hub-api: https://artifacthub.io
           enable-cluster-resolver: true
+          # Every TaskRun pod on the cluster (PaC CI of all tenants, castra
+          # merge-sweep, hausmeister jobs that run as PipelineRuns) defaults to
+          # op1st-ci (-100, preemptionPolicy Never), so CI and periodic Tekton
+          # runs never preempt each other's pods, and production pods (priority
+          # 0) always win. Before this, only wechsler set it in its own
+          # podTemplate and the others (priority 0) evicted wechsler's pods on
+          # bridge (wechsler-oloa). Tekton merges this with a run's own
+          # podTemplate field by field, so an explicit priorityClassName in a
+          # run still wins. The PriorityClass lives in
+          # organizational-unit-scope/priority-classes.yaml and must exist
+          # before this syncs, or every TaskRun pod is rejected at admission.
+          default-pod-template: |
+            priorityClassName: op1st-ci
+          default-affinity-assistant-pod-template: |
+            priorityClassName: op1st-ci
         platforms:
           openshift:
             pipelinesAsCode:
