@@ -308,6 +308,7 @@ resource "kubernetes_config_map_v1" "clients" {
     forgejo-client-id        = zitadel_application_oidc.forgejo.client_id
     org-id-erdgeschoss       = zitadel_org.migrated["erdgeschoss"].id
     agentsview-client-id     = zitadel_application_oidc.agentsview_eg.client_id
+    hermes-client-id         = zitadel_application_oidc.hermes_eg.client_id
   }
 }
 
@@ -975,6 +976,77 @@ resource "kubernetes_secret_v1" "traffic_oidc" {
     OAUTH2_PROXY_CLIENT_SECRET = zitadel_application_oidc.traffic_eg.client_secret
     OAUTH2_PROXY_COOKIE_SECRET = random_password.traffic_cookie.result
   }
+}
+
+# Hermes Agent dashboard on rpi5 (tailnet only), bead op1st-emea-b4mad-5t0 ----
+#
+# Requested by the Systems/rpi5 agent, approved by goern 2026-12-01.
+# PUBLIC client with PKCE (S256): no client secret exists, so nothing lands in
+# state or needs a hand-over. Access: goern only, via project grant to b4mad
+# plus a user grant; project_role_check refuses everyone else. The redirect
+# host is a tailnet name only the browser visits; rpi5 itself must reach
+# id.b4mad.industries for the token exchange. Refresh tokens need the scope
+# offline_access in the authorize request.
+
+variable "hermes_url" {
+  type    = string
+  default = "https://rpi5.tail6e558d.ts.net"
+}
+
+resource "zitadel_project" "hermes_eg" {
+  org_id                 = local.erdgeschoss_org_id
+  name                   = "hermes"
+  project_role_assertion = true
+  project_role_check     = true
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "zitadel_project_role" "hermes_eg_user" {
+  project_id   = zitadel_project.hermes_eg.id
+  org_id       = local.erdgeschoss_org_id
+  role_key     = "user"
+  display_name = "User (may open the Hermes Agent dashboard)"
+}
+
+resource "zitadel_application_oidc" "hermes_eg" {
+  project_id = zitadel_project.hermes_eg.id
+  org_id     = local.erdgeschoss_org_id
+  name       = "hermes"
+
+  app_type                    = "OIDC_APP_TYPE_WEB"
+  auth_method_type            = "OIDC_AUTH_METHOD_TYPE_NONE"
+  response_types              = ["OIDC_RESPONSE_TYPE_CODE"]
+  grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE", "OIDC_GRANT_TYPE_REFRESH_TOKEN"]
+  redirect_uris               = ["${var.hermes_url}/auth/callback"]
+  post_logout_redirect_uris   = ["${var.hermes_url}/"]
+  id_token_userinfo_assertion = true
+  id_token_role_assertion     = true
+  access_token_role_assertion = false
+  access_token_type           = "OIDC_TOKEN_TYPE_BEARER"
+  version                     = "OIDC_VERSION_1_0"
+  dev_mode                    = false
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "zitadel_project_grant" "hermes_eg_to_b4mad" {
+  org_id         = local.erdgeschoss_org_id
+  project_id     = zitadel_project.hermes_eg.id
+  granted_org_id = local.org_id
+  role_keys      = [zitadel_project_role.hermes_eg_user.role_key]
+}
+
+resource "zitadel_user_grant" "admin_hermes_eg" {
+  org_id           = local.org_id
+  project_id       = zitadel_project.hermes_eg.id
+  project_grant_id = zitadel_project_grant.hermes_eg_to_b4mad.id
+  user_id          = zitadel_human_user.admin.id
+  role_keys        = [zitadel_project_role.hermes_eg_user.role_key]
 }
 
 # --- Org git: the #B4mad forge (git.b4mad.industries), bead b1b.6 ----------
