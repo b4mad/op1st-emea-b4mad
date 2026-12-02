@@ -1,0 +1,21 @@
+# Configuration of OpenShift user-workload monitoring.
+# https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/monitoring/config-map-reference-for-the-cluster-monitoring-operator
+#
+# Before this file the ConfigMap existed but was empty (all defaults), so
+# taking it under GitOps changes nothing else.
+#
+# namespacesWithoutLabelEnforcement: rules in these namespaces are evaluated
+# without the namespace="<own namespace>" matcher that user-workload
+# monitoring normally injects, so they can alert across namespaces.
+# b4mad-alerting holds the fleet-wide rules, see alerting/cnpg-fleet.yaml.
+# Anyone who can create a PrometheusRule in a listed namespace can query
+# metrics from every namespace, so keep this list short and admin-only.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: user-workload-monitoring-config
+  namespace: openshift-user-workload-monitoring
+data:
+  config.yaml: |
+    namespacesWithoutLabelEnforcement:
+      - b4mad-alerting
