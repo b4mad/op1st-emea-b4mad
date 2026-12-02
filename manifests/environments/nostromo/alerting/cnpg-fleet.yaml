@@ -1,0 +1,218 @@
+# Fleet-wide alerting for every CloudNativePG cluster on nostromo.
+#
+# WHY ONE RULE AND NOT ONE PER APP: the CNPG clusters live in a dozen
+# namespaces whose manifests are spread over several repos (b4mad-matrix,
+# feeldata, machdenstaat, ... are not in this repo at all). Per-app rules
+# meant that only zitadel and forgejo had any database alerting. On
+# 2026-12-02 b4mad-matrix/prod-1 was found by accident: after the failover of
+# 2026-11-23 the old primary could not rejoin (pg_rewind: "could not find
+# common ancestor of the source and target cluster's timelines") and had been
+# down for nine days, leaving the cluster on two instances, both on bridge.
+# A dry run of CNPGInstanceDown at that moment also turned up
+# feeldata-prod/prod-1, which nobody knew about either.
+#
+# HOW IT SEES ALL NAMESPACES: user-workload monitoring normally injects a
+# namespace="<rule's namespace>" matcher into every rule. b4mad-alerting is
+# listed in namespacesWithoutLabelEnforcement (see
+# ../user-workload-monitoring-config.yaml), so this rule is evaluated by
+# Thanos Ruler against Thanos Querier without that matcher, and sees both the
+# cnpg_* series (user workload) and kube-state-metrics (platform).
+# Do NOT add `openshift.io/prometheus-rule-evaluation-scope: leaf-prometheus`:
+# the leaf Prometheus has no kube-state-metrics.
+#
+# A new CNPG cluster is covered automatically, as long as its PodMonitor is
+# enabled (spec.monitoring.enablePodMonitor: true).
+#
+# Every expression was dry-run against Thanos on 2026-12-02. The only hits
+# were the two real broken instances named above.
+#
+# Overlap: b4mad-zitadel/zitadel-postgres and b4mad-forgejo/forgejo carry
+# their own copies of some of these alerts. Drop those copies once this rule
+# has proven itself, otherwise those two clusters notify twice.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cnpg-fleet
+  namespace: b4mad-alerting
+spec:
+  groups:
+    - name: cnpg.instances
+      rules:
+        # cnpg_collector_up is exported by the instance manager, which keeps
+        # running even when postgres inside the pod does not. 0 therefore
+        # means "pod is there, database is not" -- a crash loop, a failed
+        # pg_rewind after failover, a replica that cannot find its WAL.
+        #
+        # `max by` collapses duplicate series from overlapping scrapes.
+        # 10m clears a normal switchover or restart.
+        - alert: CNPGInstanceDown
+          expr: max by (namespace, cluster, pod) (cnpg_collector_up) == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Postgres instance {{ $labels.namespace }}/{{ $labels.pod }} is not running"
+            message: >-
+              CNPG instance {{ $labels.namespace }}/{{ $labels.pod }} (cluster
+              {{ $labels.cluster }}) has answered no metrics query for 10
+              minutes: the pod is up but postgres is not. Check
+              `oc -n {{ $labels.namespace }} get cluster {{ $labels.cluster }}`
+              and the instance log without the metrics noise:
+              `oc -n {{ $labels.namespace }} logs {{ $labels.pod }} | grep -v -E 'collect|runOnServer'`.
+              If it is a former primary failing pg_rewind with "could not
+              find common ancestor", it will never recover on its own;
+              recreate it from the primary by deleting its PVC and pod.
+
+        # Same condition, but long enough that it is clearly not going to
+        # heal. The cluster has lost redundancy for that long.
+        - alert: CNPGInstanceDownProlonged
+          expr: max by (namespace, cluster, pod) (cnpg_collector_up) == 0
+          for: 2h
+          labels:
+            severity: critical
+          annotations:
+            summary: "Postgres instance {{ $labels.namespace }}/{{ $labels.pod }} down for over 2 hours"
+            message: >-
+              CNPG instance {{ $labels.namespace }}/{{ $labels.pod }} (cluster
+              {{ $labels.cluster }}) has been down for more than two hours.
+              The cluster is running without this replica; one more failure
+              may mean an outage. See CNPGInstanceDown for the triage steps.
+
+        # Upstream CNPG sample. Catches a replica whose postgres runs but has
+        # left the primary's timeline: lag stays 0 and the cluster status
+        # can still say healthy, only the WAL receiver is down (seen on
+        # b4mad-zitadel/prod-3, 2026-11-26).
+        - alert: CNPGReplicaNotStreaming
+          expr: >-
+            max by (namespace, cluster, pod) (cnpg_pg_replication_in_recovery)
+            > max by (namespace, cluster, pod) (cnpg_pg_replication_is_wal_receiver_up)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Replica {{ $labels.namespace }}/{{ $labels.pod }} is not receiving WAL"
+            message: >-
+              Replica {{ $labels.namespace }}/{{ $labels.pod }} is in recovery
+              but its WAL receiver is down, so it no longer follows the
+              primary. Check its log for timeline or replication-slot errors.
+
+        - alert: CNPGReplicationLag
+          expr: max by (namespace, cluster, pod) (cnpg_pg_replication_lag) > 300
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Replica {{ $labels.namespace }}/{{ $labels.pod }} lags by over 5 minutes"
+            message: >-
+              Replica {{ $labels.namespace }}/{{ $labels.pod }} is
+              {{ $value | humanizeDuration }} behind its primary.
+
+        # Restarts of the postgres container only, limited to CNPG pods by
+        # the join on cnpg_collector_up.
+        - alert: CNPGPodRestarting
+          expr: >-
+            max by (namespace, pod) (
+              increase(kube_pod_container_status_restarts_total{container="postgres"}[1h])
+            ) > 2
+            and on (namespace, pod)
+            max by (namespace, pod) (cnpg_collector_up)
+          labels:
+            severity: warning
+          annotations:
+            summary: "Postgres pod {{ $labels.namespace }}/{{ $labels.pod }} keeps restarting"
+            message: >-
+              The postgres container of {{ $labels.namespace }}/{{ $labels.pod }}
+              restarted more than twice in the last hour.
+
+        - alert: CNPGInstanceFenced
+          expr: max by (namespace, cluster, pod) (cnpg_collector_fencing_on) == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Postgres instance {{ $labels.namespace }}/{{ $labels.pod }} is fenced"
+            message: >-
+              {{ $labels.namespace }}/{{ $labels.pod }} has been fenced for
+              30 minutes. Fencing is a manual action; remove the
+              cnpg.io/fencedInstances annotation once you are done with it.
+
+        - alert: CNPGManualSwitchoverRequired
+          expr: max by (namespace, cluster, pod) (cnpg_collector_manual_switchover_required) == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "CNPG cluster {{ $labels.namespace }}/{{ $labels.cluster }} waits for a manual switchover"
+            message: >-
+              Cluster {{ $labels.namespace }}/{{ $labels.cluster }} needs a
+              manual switchover (primaryUpdateMethod: switchover with
+              primaryUpdateStrategy: supervised) before it can finish an
+              update.
+
+    - name: cnpg.backup
+      rules:
+        # Clusters without any backup export a timestamp of 0; `> 0` keeps
+        # them out instead of firing forever. On 2026-12-02 that excludes
+        # machdenstaat-lage-bonn, b4mad-agentsview and b4mad-umami, which
+        # have no backup at all. That is a decision for their owners, not an
+        # alert. Every other cluster backs up daily; 48h = one missed run.
+        - alert: CNPGBackupStale
+          expr: >-
+            time() - max by (namespace, cluster) (cnpg_collector_last_available_backup_timestamp > 0)
+            > 2 * 86400
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "No fresh backup of {{ $labels.namespace }}/{{ $labels.cluster }}"
+            message: >-
+              The newest backup of CNPG cluster
+              {{ $labels.namespace }}/{{ $labels.cluster }} is
+              {{ $value | humanizeDuration }} old. Check
+              `oc -n {{ $labels.namespace }} get backups --sort-by=.metadata.creationTimestamp`.
+
+        # Upstream CNPG sample: the last archive attempt failed after the
+        # last success. Only meaningful on the primary.
+        - alert: CNPGWALArchiveFailing
+          expr: >-
+            max by (namespace, cluster, pod) (
+              cnpg_pg_stat_archiver_last_failed_time - cnpg_pg_stat_archiver_last_archived_time
+            ) > 1
+            and on (namespace, pod)
+            max by (namespace, pod) (cnpg_pg_replication_in_recovery) == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "WAL archiving fails on {{ $labels.namespace }}/{{ $labels.pod }}"
+            message: >-
+              The primary {{ $labels.namespace }}/{{ $labels.pod }} fails to
+              archive WAL. Point-in-time recovery has a gap until this is
+              fixed, and pg_wal will grow until the volume is full.
+
+    - name: cnpg.database
+      rules:
+        - alert: CNPGTransactionIDAge
+          expr: max by (namespace, cluster, pod, datname) (cnpg_pg_database_xid_age) > 300000000
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "XID age high in {{ $labels.namespace }}/{{ $labels.datname }}"
+            message: >-
+              Database {{ $labels.datname }} on
+              {{ $labels.namespace }}/{{ $labels.pod }} is over 300M
+              transactions past its frozen XID. Autovacuum is not keeping up;
+              wraparound protection stops writes at 2^31.
+
+        - alert: CNPGLongRunningTransaction
+          expr: max by (namespace, cluster, pod) (cnpg_backends_max_tx_duration_seconds) > 300
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Long-running transaction on {{ $labels.namespace }}/{{ $labels.pod }}"
+            message: >-
+              A transaction on {{ $labels.namespace }}/{{ $labels.pod }} has
+              been open for {{ $value | humanizeDuration }}. It blocks vacuum
+              and may hold locks.

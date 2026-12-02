@@ -21,6 +21,7 @@ resources:
   - alerting/
   - cert-manager/
   - cluster-monitoring-config.yaml
+  - user-workload-monitoring-config.yaml
   - cluster-resource-override.yaml
   - cronjob-timezone-utc-only-vap.yaml
   - custom-certificates/
