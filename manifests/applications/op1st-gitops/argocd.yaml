@@ -131,6 +131,34 @@ spec:
       - '*'
       kinds:
       - Event
+    # Cluster-wide kinds that no Application manages and that only churn the
+    # controller's cluster cache (h8t): per-API request counters, node and
+    # volume inventory, TopoLVM LogicalVolumes.
+    - apiGroups:
+      - apiserver.openshift.io
+      clusters:
+      - '*'
+      kinds:
+      - APIRequestCount
+    - apiGroups:
+      - topolvm.io
+      clusters:
+      - '*'
+      kinds:
+      - LogicalVolume
+    - apiGroups:
+      - ""
+      clusters:
+      - '*'
+      kinds:
+      - Node
+      - PersistentVolume
+    - apiGroups:
+      - metrics.k8s.io
+      clusters:
+      - '*'
+      kinds:
+      - '*'
   ha:
     enabled: false
   tls:
