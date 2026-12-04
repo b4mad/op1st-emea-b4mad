@@ -148,11 +148,25 @@ spec:
                           body = resp.read()
                           return json.loads(body) if body else None
 
-                  def imap_connect():
-                      m = imaplib.IMAP4_SSL(
-                          os.environ["IMAP_HOST"], 993,
-                          ssl_context=ssl.create_default_context(), timeout=30,
-                      )
+                  def imap_connect(waits=(30, 60)):
+                      # The relay occasionally refuses connections for a few
+                      # minutes (2026-12-04 00:37 UTC, "Connection refused").
+                      # Retry ONLY connection-level errors; a login failure
+                      # fails at once. Runs before the comment is posted, so a
+                      # retry costs nothing but time: at most 3 x 30s timeouts
+                      # + 90s waits = 180s, plus WAIT_SECONDS 300, < 600s.
+                      for wait in (*waits, None):
+                          try:
+                              m = imaplib.IMAP4_SSL(
+                                  os.environ["IMAP_HOST"], 993,
+                                  ssl_context=ssl.create_default_context(), timeout=30,
+                              )
+                              break
+                          except (ConnectionError, TimeoutError) as exc:
+                              if wait is None:
+                                  raise
+                              print("WARN: IMAP connect failed (%s), retrying in %ds" % (exc, wait), file=sys.stderr)
+                              time.sleep(wait)
                       m.login(os.environ["IMAP_USER"], os.environ["IMAP_PASS"])
                       return m
 

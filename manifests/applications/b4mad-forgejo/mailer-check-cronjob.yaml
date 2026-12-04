@@ -44,8 +44,13 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      backoffLimit: 1
-      activeDeadlineSeconds: 120
+      # Retries happen INSIDE the script (connect_with_retry below), not as a
+      # second pod: activeDeadlineSeconds is job-scoped, and a pod retry 13s
+      # later hit the same relay outage anyway (2026-12-04 04:17 UTC, both
+      # pods "Connection refused").
+      backoffLimit: 0
+      # Worst case: 3 connects x 20s timeout + 30s + 60s waits = 150s.
+      activeDeadlineSeconds: 300
       template:
         spec:
           restartPolicy: Never
@@ -78,6 +83,7 @@ spec:
                   import smtplib
                   import ssl
                   import sys
+                  import time
                   from email.mime.text import MIMEText
 
                   host = os.environ["SMTP_HOST"]
@@ -92,8 +98,21 @@ spec:
                   msg["Date"] = email.utils.formatdate(localtime=True)
                   msg["Message-ID"] = email.utils.make_msgid(domain="b4mad-service.net")
 
+                  # The relay occasionally refuses connections for a few
+                  # minutes (2026-12-04: 00:37 IMAP, 04:17 SMTP). Retry ONLY
+                  # connection-level errors; auth/TLS/SMTP errors fail at once.
+                  def connect_with_retry(waits=(30, 60)):
+                      for wait in (*waits, None):
+                          try:
+                              return smtplib.SMTP(host, port, timeout=20)
+                          except (ConnectionError, TimeoutError) as exc:
+                              if wait is None:
+                                  raise
+                              print(f"WARN: connect failed ({exc}), retrying in {wait}s", file=sys.stderr)
+                              time.sleep(wait)
+
                   try:
-                      with smtplib.SMTP(host, port, timeout=20) as smtp:
+                      with connect_with_retry() as smtp:
                           smtp.ehlo()
                           smtp.starttls(context=ssl.create_default_context())
                           smtp.ehlo()
