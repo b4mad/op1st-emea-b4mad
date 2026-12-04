@@ -11,7 +11,7 @@
 #
 # The Sign-in buttons link to /user/login, which (signin.tmpl below) offers
 # one button per OAuth source. The source names used there (b4mad-id,
-# b4mad-staff, b4mad) MUST stay in sync with gitea.oauth[].name in
+# b4mad-staff) MUST stay in sync with gitea.oauth[].name in
 # values-nostromo.yaml; rename a login source and its link 404s.
 #
 # To change the page: edit the home.tmpl content below, re-apply this
@@ -287,25 +287,23 @@ data:
   # chooser of the OAuth sources (values-nostromo.yaml gitea.oauth[]):
   #   b4mad-id     Zitadel org git: Codeberg or GitHub (public sign-up)
   #   b4mad-staff  Zitadel, existing #B4mad accounts (orgs b4mad/erdgeschoss)
-  #   b4mad        Keycloak, legacy — stays until every account has linked a
-  #                Zitadel login (bead op1st-emea-b4mad-b1b.6)
-  # It no longer auto-redirects: with several sources there is nothing to
-  # pick automatically.
+  # The Keycloak source `b4mad` is no longer shown: every account was linked
+  # to Zitadel (bead op1st-emea-b4mad-6b8). It stays enabled as the is_admin
+  # break-glass (see values-nostromo.yaml) and is reachable only by URL:
+  # /user/oauth2/b4mad.
   #
-  # ⚠️ ACCOUNT_LINKING is `login` and internal signin is off, so an EXISTING
-  # forge account gets a new login only while signed in: sign in once through
-  # the legacy source, then add the new one under Settings → Security →
-  # Linked Accounts. Signing in through a new source while signed out tries
-  # to create a NEW account instead.
+  # Localized with Forgejo's own keys (sign_in, sign_in_with_provider,
+  # sign_in_or; checked in Forgejo 17.0.2 locale_en-US/de-DE). No custom
+  # locale file: Forgejo replaces a whole language file with a custom one.
   #
   # This is a full replacement, NOT a fork of upstream's signin.tmpl —
   # Forgejo ships templates as bindata, so there was nothing to copy, and
   # keeping it minimal means a chart/Forgejo upgrade can't leave us rendering
   # a stale copy of the real login form.
   #
-  # ⚠️ Keep it dependency-free: plain HTML and field access only. A template
-  # error is FATAL in Forgejo (it refuses to boot) — `SafeHTML` does not exist
-  # in Forgejo 16 and once cost an outage this way.
+  # ⚠️ Keep it dependency-free: plain HTML, field access and ctx.Locale.Tr
+  # only. A template error is FATAL in Forgejo (it refuses to boot) —
+  # `SafeHTML` does not exist in Forgejo 16 and once cost an outage this way.
   #
   # Break-glass if this ever misbehaves: drop this key, re-apply, restart.
   signin.tmpl: |
@@ -314,24 +312,13 @@ data:
       {{if and .Flash .Flash.ErrorMsg}}
         <div class="ui negative message">{{.Flash.ErrorMsg}}</div>
       {{end}}
-      <h2>Sign in to the #B4mad Forge</h2>
+      <h2>{{ctx.Locale.Tr "sign_in"}}</h2>
       <p>
-        <a class="ui primary button b4mad-btn" href="{{AppSubUrl}}/user/oauth2/b4mad-id">Sign in with Codeberg or GitHub</a>
+        <a class="ui primary button b4mad-btn" href="{{AppSubUrl}}/user/oauth2/b4mad-id">{{ctx.Locale.Tr "sign_in_with_provider" "Codeberg / GitHub"}}</a>
       </p>
+      <p>{{ctx.Locale.Tr "sign_in_or"}}</p>
       <p>
-        <a class="ui button b4mad-btn" href="{{AppSubUrl}}/user/oauth2/b4mad-staff">Sign in with your #B4mad account</a>
-      </p>
-      <p>
-        <a class="ui basic button" href="{{AppSubUrl}}/user/oauth2/b4mad">Sign in via b4mad.net (legacy)</a>
-      </p>
-      <p class="tw-mt-8">
-        Already have an account here? We are moving sign-in to
-        <a href="https://id.b4mad.industries/">id.b4mad.industries</a>.
-        Sign in once via <em>b4mad.net (legacy)</em>, then open
-        <a href="{{AppSubUrl}}/user/settings/security">Settings &rarr; Security</a>
-        and link Codeberg/GitHub (or your #B4mad account) under
-        <em>Linked Accounts</em>. Signing in with a new method while signed out
-        would create a second account instead.
+        <a class="ui button b4mad-btn" href="{{AppSubUrl}}/user/oauth2/b4mad-staff">{{ctx.Locale.Tr "sign_in_with_provider" "#B4mad"}}</a>
       </p>
     </div>
     {{template "base/footer" .}}
