@@ -318,7 +318,7 @@ data:
       </p>
       <p>{{ctx.Locale.Tr "sign_in_or"}}</p>
       <p>
-        <a class="ui button b4mad-btn" href="{{AppSubUrl}}/user/oauth2/b4mad-staff">{{ctx.Locale.Tr "sign_in_with_provider" "#B4mad"}}</a>
+        <a class="ui button b4mad-btn" href="{{AppSubUrl}}/user/oauth2/b4mad-staff">{{ctx.Locale.Tr "sign_in_with_provider" "#B4mad ID"}}</a>
       </p>
     </div>
     {{template "base/footer" .}}
