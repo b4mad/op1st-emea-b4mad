@@ -9,7 +9,6 @@ spec:
       server: https://api.nostromo.erdgeschoss.b4mad.emea.operate-first.cloud:6443
   sourceRepos:
     - https://github.com/b4mad/op1st-emea-b4mad.git
-    - https://codeberg.org/goern/epaper-service
     # b4mad-transactions-tekton reconciles this repo's Pipelines-as-Code
     # Repository CR into op1st-pipelines. The list is an explicit allowlist, not
     # a wildcard like AppProject b4mad's, so an Application whose source is
