@@ -2,3 +2,11 @@ apiVersion: operator.tekton.dev/v1alpha1
 kind: TektonConfig
 metadata:
   name: config
+spec:
+  # The operator generates the TektonResult CR from this section and owns it,
+  # so auth must be set here; an edit to the TektonResult alone is reverted.
+  # ⚠️ Keep auth on: with auth_disable: true, any client reaching the Results
+  # API could read TaskRun records and logs of all namespaces without a token
+  # (an unmanaged route exposed it until 2026-12-07, bead op1st-emea-b4mad-tlt).
+  result:
+    auth_disable: false
