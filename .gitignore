@@ -55,3 +55,4 @@ beads-backup.jsonl
 
 # local MCP server config (per-user, may reference fnox secrets)
 .mcp.json
+mise.local.toml
