@@ -24,7 +24,13 @@ spec:
   # Lowered 2 -> 1 on 2026-11-18 (bead wechsler-5p0h): two runs at once held
   # bridge at 96-99% CPU requests, and production wechsler-enrich (pinned to
   # bridge by its PV) stayed Pending after a deploy until a run was cancelled.
-  concurrency_limit: 1
+  #
+  # Raised 1 -> 4 on 2026-12-09 on operator request. ⚠️ Every run is still
+  # pinned to bridge, so river's memory upgrade adds no room for them; four
+  # runs is up to twelve heavy pods on bridge. CI pods run at op1st-ci
+  # priority (-100), so production pods should preempt them, but watch
+  # wechsler-enrich after deploys. Revert to 1 if it stays Pending again.
+  concurrency_limit: 4
   url: https://git.b4mad.industries/b4mad/wechsler
   git_provider:
     # Explicit: PaC defaults to `github` when type is unset.
