@@ -177,8 +177,9 @@ spec:
     processors: {}
     # The 2Gi request matches the observed ~1.9 GiB working set. The limit is
     # 3Gi rather than 4Gi so that this controller and the openshift-gitops one
-    # cannot together burst to 8Gi on river, a 16 GB node with ~13 GiB
-    # allocatable.
+    # cannot together burst to 8Gi on river, then a 16 GB node with ~13 GiB
+    # allocatable. river was upgraded to 64 GB in December 2026, so node size
+    # no longer forces this cap.
     resources:
       limits:
         cpu: 875m

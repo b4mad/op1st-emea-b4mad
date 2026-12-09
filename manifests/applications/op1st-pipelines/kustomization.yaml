@@ -19,9 +19,11 @@ resources:
   # Every Repository below carries `concurrency_limit`. Pipelines-as-Code
   # fires one PipelineRun per push and per pull-request event, and each run
   # fans out into several CI pods. Unbounded, one busy repository can put a
-  # dozen build pods on river at once -- a 16 GB node whose root filesystem
-  # and LVMS volume group vg1 share a single SATA SSD. Runs above the limit
-  # are queued by PaC, not failed.
+  # dozen build pods on river at once -- a node whose root filesystem and
+  # LVMS volume group vg1 share a single SATA SSD. river had 16 GB when these
+  # limits were set and was upgraded to 64 GB in December 2026; memory is no
+  # longer the tight constraint there, its SATA SSD still is. Runs above the
+  # limit are queued by PaC, not failed.
   - repositories/forgejo-agentic-forges-castra.yaml
   - repositories/forgejo-goern-rs-cms.yaml
   - repositories/forgejo-b4mad-semantic-zoom-markdown.yaml

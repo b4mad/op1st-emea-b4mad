@@ -1,4 +1,5 @@
-# river (the only node in the `worker` pool) is a 16 GB box whose root
+# river (the only node in the `worker` pool) is a 64 GB box (16 GB until its
+# December 2026 upgrade; the episodes below happened at 16 GB) whose root
 # filesystem and LVMS vg1 share one SATA SSD. Without this KubeletConfig it
 # runs MCO defaults: no explicit reservation and evictionHard
 # memory.available=100Mi.
