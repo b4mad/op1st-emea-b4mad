@@ -1,0 +1,32 @@
+# PaC for goern/partitur (bead socializer-o13w in that repo): builds the two
+# OCI images, .tekton/build-images.yaml on a push to main (pushes
+# git.b4mad.industries/b4mad/partitur and .../partitur-webui) and
+# .tekton/on-pr-build.yaml on a PR (builds, does not push).
+#
+# Webhook: goern/partitur is in a user namespace, so no org webhook reaches it;
+# it needs its own webhook to the PaC controller route, signed with
+# forgejo-b4mad/webhook.secret (as for goern/rs.cms).
+#
+# PaC checks the sender's permission with the provider token, so its account
+# (b4mad-gitops) needs Admin on goern/partitur; with Write every event fails
+# "unable to verify event authorization" (measured on machdenstaat/lage,
+# 2026-11-18).
+apiVersion: pipelinesascode.tekton.dev/v1alpha1
+kind: Repository
+metadata:
+  name: forgejo-goern-partitur
+spec:
+  # The server image is a cold `cargo build --release`; one run at a time, PaC
+  # queues the rest.
+  concurrency_limit: 1
+  url: https://git.b4mad.industries/goern/partitur
+  git_provider:
+    # Explicit: PaC defaults to `github` when type is unset.
+    type: forgejo
+    url: https://git.b4mad.industries
+    secret:
+      name: forgejo-b4mad
+      key: provider.token
+    webhook_secret:
+      name: forgejo-b4mad
+      key: webhook.secret
