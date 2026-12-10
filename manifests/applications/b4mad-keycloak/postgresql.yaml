@@ -39,6 +39,21 @@ spec:
         source:
           externalCluster: erdgeschoss
   instances: 3
+  # Without requests these pods are BestEffort and are starved first when CI
+  # fills bridge, where all three volumes live. Health checks (1 s timeouts)
+  # then fail and CNPG fails over again and again; on 2026-12-09 that ended in
+  # a day without a primary (bead op1st-emea-b4mad-sma).
+  #
+  # The CPU request is a guaranteed share under contention, not a cap. There is
+  # deliberately no CPU limit: throttling would cause the same probe failures.
+  # Memory peaked at 399 MiB in the 14 days before 2026-12-10. The limit leaves
+  # room above that, because 512Mi proved too tight for b4mad-matrix (k1y).
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
   monitoring:
     customQueriesConfigMap:
       - key: queries
