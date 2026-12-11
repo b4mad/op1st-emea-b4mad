@@ -95,8 +95,8 @@ SealedSecret sibling, and are listed with `Keys: ssh+gpg`.
 `forgejo-agent-bonn-akteure.yaml` is deliberately not in `kustomization.yaml`:
 it is sealed as `bonn-akteure-agent` for namespace `machdenstaat-lage-bonn`,
 where its CronJob does not exist yet. That job must mount only the `token` key.
-The repository limit does not cover the SSH key, which Forgejo lets open pull
-requests on any repository the account can read, public ones included.
+The repository limit does not cover the SSH key, which has the full access of
+the account: write on every `machdenstaat` repository through the team `agents`.
 
 ### Org memberships (not captured by `forge-org-sync.sh`)
 
@@ -111,6 +111,7 @@ so bot memberships have no declarative source and must be recorded here.
 | `b4mad-release-agent` | `operate-first` | team not recorded — enumerated from the API 2026-11-06 |
 | `b4mad-release-agent` | `b4mad` | `cyborgs` (added 2026-11-06 to push `b4mad/wechsler-*` container packages; the team has package write and no repos attached, so any repo added to it later also gives this agent code write) |
 | `op1st-site-operator` | `operate-first` | team not recorded — membership confirmed via `/api/v1/user/orgs` as the agent, 2026-08-06 |
+| `bonn-akteure` | `machdenstaat` | `agents` (added 2026-12-11 by goern; write on all repositories of the organisation) |
 
 ⚠️ `op1st-site-operator` holds **admin** on
 `operate-first/op1st-emea-b4mad-nostromo-site-state` (verified 2026-08-06), but
