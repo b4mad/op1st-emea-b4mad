@@ -73,6 +73,7 @@ project, which keeps this repo pure GitOps.
 | `b4mad-release-agent` | `release-bot@b4mad.net` | `write:repository,write:package,write:issue,read:organization,read:user` | `forgejo-agent-b4mad-release-agent.enc.yaml` | ssh+gpg |
 | `op1st-site-operator` | `site-operator@b4mad.net` | `write:repository,read:organization,read:user` | `forgejo-agent-op1st-site-operator.enc.yaml` | ssh+gpg |
 | `hermes` | `hermes@b4mad.net` | `write:repository,write:issue,read:organization,read:user` | `forgejo-agent-hermes.enc.yaml` | ssh+gpg |
+| `bonn-akteure` | `bonn-akteure@machdenstaat.de` | `write:repository`, token limited to `machdenstaat/bonn-akteure-inbox` | `forgejo-agent-bonn-akteure.enc.yaml` | ssh+gpg |
 
 ⚠️ `b4mad-release-agent` was renamed from `b4mad-release-bot` on 2026-07-30 and
 backfilled with keys on 2026-07-31, so it no longer belongs to the unsigned set
@@ -90,6 +91,12 @@ re-running adds credentials rather than rotating them.
 Agents created from 2026-07-29 onward get one `forgejo-agent-<name>.enc.yaml`
 holding token + SSH + GPG private keys, plus a `forgejo-agent-<name>.yaml`
 SealedSecret sibling, and are listed with `Keys: ssh+gpg`.
+
+`forgejo-agent-bonn-akteure.yaml` is deliberately not in `kustomization.yaml`:
+it is sealed as `bonn-akteure-agent` for namespace `machdenstaat-lage-bonn`,
+where its CronJob does not exist yet. That job must mount only the `token` key.
+The repository limit does not cover the SSH key, which Forgejo lets open pull
+requests on any repository the account can read, public ones included.
 
 ### Org memberships (not captured by `forge-org-sync.sh`)
 
