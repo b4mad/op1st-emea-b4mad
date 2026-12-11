@@ -73,6 +73,7 @@ project, which keeps this repo pure GitOps.
 | `b4mad-release-agent` | `release-bot@b4mad.net` | `write:repository,write:package,write:issue,read:organization,read:user` | `forgejo-agent-b4mad-release-agent.enc.yaml` | ssh+gpg |
 | `op1st-site-operator` | `site-operator@b4mad.net` | `write:repository,read:organization,read:user` | `forgejo-agent-op1st-site-operator.enc.yaml` | ssh+gpg |
 | `hermes` | `hermes@b4mad.net` | `write:repository,write:issue,read:organization,read:user` | `forgejo-agent-hermes.enc.yaml` | ssh+gpg |
+| `bonn-akteure` | `bonn-akteure@machdenstaat.de` | `write:repository`, token limited to `machdenstaat/bonn-akteure-inbox` | `forgejo-agent-bonn-akteure.enc.yaml` | ssh+gpg |
 
 ⚠️ `b4mad-release-agent` was renamed from `b4mad-release-bot` on 2026-07-30 and
 backfilled with keys on 2026-07-31, so it no longer belongs to the unsigned set
@@ -91,6 +92,12 @@ Agents created from 2026-07-29 onward get one `forgejo-agent-<name>.enc.yaml`
 holding token + SSH + GPG private keys, plus a `forgejo-agent-<name>.yaml`
 SealedSecret sibling, and are listed with `Keys: ssh+gpg`.
 
+`forgejo-agent-bonn-akteure.yaml` is deliberately not in `kustomization.yaml`:
+it is sealed as `bonn-akteure-agent` for namespace `machdenstaat-lage-bonn`,
+where its CronJob does not exist yet. That job must mount only the `token` key.
+The repository limit does not cover the SSH key, which has the full access of
+the account: write on every `machdenstaat` repository through the team `agents`.
+
 ### Org memberships (not captured by `forge-org-sync.sh`)
 
 That script replays **Codeberg's** structure, where these bots do not exist —
@@ -104,6 +111,7 @@ so bot memberships have no declarative source and must be recorded here.
 | `b4mad-release-agent` | `operate-first` | team not recorded — enumerated from the API 2026-11-06 |
 | `b4mad-release-agent` | `b4mad` | `cyborgs` (added 2026-11-06 to push `b4mad/wechsler-*` container packages; the team has package write and no repos attached, so any repo added to it later also gives this agent code write) |
 | `op1st-site-operator` | `operate-first` | team not recorded — membership confirmed via `/api/v1/user/orgs` as the agent, 2026-08-06 |
+| `bonn-akteure` | `machdenstaat` | `agents` (added 2026-12-11 by goern; write on all repositories of the organisation) |
 
 ⚠️ `op1st-site-operator` holds **admin** on
 `operate-first/op1st-emea-b4mad-nostromo-site-state` (verified 2026-08-06), but

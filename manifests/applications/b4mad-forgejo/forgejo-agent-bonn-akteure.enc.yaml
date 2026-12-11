@@ -1,0 +1,71 @@
+# Managed by create-forge-agent.py, from
+# https://git.b4mad.industries/agentic-forges/forge-agents.
+# The ONLY durable copy of this agent's private keys — the plaintext was
+# shredded after generation. Rotating means re-running that script, revoking the
+# superseded token and keys, and regenerating the SealedSecret sibling:
+#   scripts/sops2sealedsecret --context <ctx> --namespace machdenstaat-lage-bonn \
+#     forgejo-agent-bonn-akteure.enc.yaml forgejo-agent-bonn-akteure.yaml --force
+apiVersion: v1
+kind: Secret
+metadata:
+    name: bonn-akteure-agent
+    namespace: machdenstaat-lage-bonn
+    annotations:
+        b4mad.net/forgejo-account: bonn-akteure
+        b4mad.net/forgejo-email: bonn-akteure@machdenstaat.de
+        b4mad.net/token-scopes: write:repository
+        b4mad.net/gpg-fingerprint: 2CA5EC182E6A4B2281B8F73ED57E2DF438731B22
+        b4mad.net/ssh-fingerprint: SHA256:FxxqlHVfYxYUFFLrwO0sLZUqWlHad3pZSi5jN3aRmJQ
+type: Opaque
+stringData:
+    token: ENC[AES256_GCM,data:ZhcdcNj7+6HMgTFU+qChA5hWVMRB0W9fx1m8z5ftOw1JoxmKsi1c8g==,iv:kaUlopw6jMYAcsswKhk8dUSyB4IVOj7JT/BKkRtx1wk=,tag:1Z+pWGZ3L3+y33S0ipdtQg==,type:str]
+    ssh-privatekey: ENC[AES256_GCM,data:1qMIOY9exN7LSM9RVfteCoxaCkpJTF0hfTtxFHyFJDIcDmTJ7bZCDl6jxJfDSk4Dzg+cLqXJ/ZHT0d4LDDXdqVNhSa6dcTP83z5iscudCh+iRpGORj6PR7vNBfoeO8R/xW3nh+ksAHoKZsVjn00Q2H2HSam2+VK8fn9+MoYcKmqyczyMSBB8r6Y8Z5S09epXrBn9E82DbooTyuGb69pmIgKcUDoIFcrW3OCRufJ/NPQ4orMMsPt0FlW7Kx194O7A6LLWFGJqpLFUTIlAH11hWn/mxGCK76JXSZHIdGce9JWIgoLhL42O4vyw4Kbkhgh9o16VLy7EBM2sr8oe7LMwlusaqMaxVP8vSo+0Mk2D/TWQJZhBbfHNaO7XOWsCIcZhSv/f7WxBDSQIvzKDs8fPL+MaxejKXu4117AQBS6jbZG5Wx5qqY0r56dA/2IMO8MPx9aaoZI2mFrupSq9lUiJEtyF7jF+RuGWlaAwaM4cFb44ujoIJ5LwBaU2k/EGGpiXTZfXDKSpWcYsKGHlHJps/RzDVwcZYsoxMNiVR0BT6bwPW2q5FM7Xwdj3Vi9Y41Rm,iv:Xu8Ncsf/fiJ38NPzKaBj8kcvYztrMiwA+JF2xFVmxb0=,tag:2n9F5w1ebm3/7pVz0nPlBw==,type:str]
+    ssh-publickey: ENC[AES256_GCM,data:q65p4Jk8oVq/NGIoZQx0TY9I1VZ0OyNU0G6eQNuXWjdWjNh02H+AYAIGyNCZPq0Fy9aDGjtsa8aNvkXbiSKPnoiwMnFijcYq8y/RC51aZWmbzkm6VHrgXUi1H+P17vow96EdgmzT3X6qJvi1B6fPuq1Y,iv:MCav8J2/7KS1R9l4skx61qt3zUZf5PCMDaC4eS2lgAY=,tag:bGupHsnnrOh9d9dHjcVNXg==,type:str]
+    gpg-privatekey: ENC[AES256_GCM,data:fQFctXFwciFgj9KBBp8W2xq+qH+6kCBLAlZ0W7kd+IW6GhUtZS3cPK4PpumQC1/ohskobSndi+T1ns7Qbk/Mtz9Wqdv7zSFaxbb+linaAJxGJP9uePzYEWGOliT5JhYCVm71+edmlsOdCirUYcQ6DEajZXC+XBRlaxnxWiSc/m2cROB0jVOnY4KpcKk2E4l+pmpcffF8l2cgWgYFxTY8fWrUl0rffrEu/d1TAbPB1fW9b0UGJ7wIS+OtwL+3fqIJPbcj0GXlvlrV8xJ3MLF62RQmtMet4AIJNT/udoBwbUBAqWkaHqy5AC6nf5+xqr4D1wWC7khjrMmFdBgR7wISyE1iQ1vsoKeRhxsHks8yRx23O0Xvo/jKtXwVak+5UIw0xz/iUSOjXKIKaL5JOtyiuJD9uh2D6XxWFZodpELv6M12U0uLvmRFye0L8uLFHrMQmzefqcXWbhbtjJqRX0Mt3wkrjtnWA8bW6iEkSlSzL3HEOFi/HCz1tMsH0dhVjWZ7XjnAt871IGGyvWAyFGM7rT2HH3Jc/u948i6Al9aAnXI5kI3trLshtvYlZ679nfwVoMUT4aGXfjBjZf9gCJaU/tHrtGjH+lUmD7C5mMBoNt9iLZY28BP1zcgySF+KKCDU3+9TdvsdnyeUW1ATps12Pi1TjNQNEi+O+nHoOLvTkTuoq5M0Yl4GK6LFvmaOlqrYpFXLc6q3CWz5SK4ElrYXemS+/LCAoMjdthFJptPxtnhJLAkhbq7jkxHUx5yBwvnqIj2j+iZEZ218W3q+kkcJs2Lyd6g1TdA2UKs7Uye2FiRRCGAcfqSp1nai1jXiiMIbn6b1dtBozJO6oNCW7fD27eWOWlnMLJV7aOcq29WVk86d978HmkrIzN3oEV97MonqCfYmuRuhUQGoqEsXECBvwwbf7eBC+nOvpzpnyOAqULMeFXf62PXLvuVNFMHbMH02IVSK1Z2kw3eABzyxKjjWsIidn682gkyWY4RRlwYUtpEiX+bDt0b4zJh0WzjVfK4g7RfU3jR/ar3gPofgRO8Xflf+eik=,iv:0YIwASDFj56QskWEzrR/6xeZlHbUvgoU6rwszpi6b80=,tag:gVKTTSBaguGsxRsn8GJHfw==,type:str]
+    gpg-publickey: ENC[AES256_GCM,data:l8pIEiHT6YB3xUBfcfvc+kIkUVyjegZ1ufSp4C/WR4tQ1nUBpHxGS/7Y551nEhVUb2mr5S88B4jM1VANUJJQ06Cf+XWMFYLhRII/tnOTfYYgJ+49Ni2vhpRinFU2UJ4vhc83Eap7t/JXlbWJncY9JhIEzdhSYKh1K8EfmcpOYy7D5eI7p0no4+NcmSks+Px1HXEFSWlGljY/XnY1OF4JgDJtC6l5NJRDXy3gszNUQ28PmAUXJfx5U6gzD52zLsdY4cMiduQEpIF7Z6HSTjcw4TVHIiKz5DqQxMSmEhe+KiEAu8/gb99w0rGdD0Cid/EgkLCmv2649rPX5NInsKRidgZBpK/A+IgJ0BzpJO7AGH7kC3A6fhBlXWD6FXg2yf2c+THF9mNU3v4tPlIdJ48CuGfZfWJUUmzkoO+HlYfiFPWy2Xp4Nu0TKEFsob4dnZbfSoagGjZZOe/TiqyFoH/4Ee9wGsVtvopmOTtd/n3gfTCNl3LVN8brHVZC/Q5XFqpB5kRnNqu8vkTy1kTnFwiglWzx9ajwSW4hlLIX0lTycIfCCPv/AFHfYHeFWgfhL+i0oIe1mHEFKstoCqDqwvJscDeXLskxcL63+eRNjpIL9x3B/gkALXTHBczpPcC8b0nNlpTsr7gXEUkgGRUo0ywngNbTrWOYujSVnPvVG5h7SLga2bZcA98mKTPujLbaEI96V9ih5jN1HLfAQpGKXdlT+2tFx04AkXGmfYS2JnbxuVoST8Kgr8U+MIo4JY9j2IL6UfRItv9/Ffmsn/1ApJxhRbL3TNpi8WM+kPzwBMgQMvXeS8o+Tu6D41ql5FdCU9ImfKXLYx4MGDEWmo5l9gmAVbwFEuMP8aJ1Rc2ATJYcfcs1e9uOagKm2f56t337uoZxdbWJRf4Y35goA6syePaCgHk=,iv:qIirGcvQTRtE23mERQmsgBw3JpY3g+Ybwab7W9Bx+6E=,tag:ZQOLS2JYqqo5uE3b/ZlIBw==,type:str]
+sops:
+    lastmodified: "2026-12-11T16:21:49Z"
+    mac: ENC[AES256_GCM,data:ab6lyZiZRDBsps3kCEO81Z9+1Lof0I0mSBWSIY29r6waktiZ5+blFMLbpC7hHHmpMK/gt9RPspwyLQJ7L0otIEuFDs5pDqpB3XRi5DFPGDOu5P9WSnkVV7tCH0S3PhVWUeal3GUJ6mWRaYmY7ukPeLm/hBpJ9XrFW34vkyfl0ug=,iv:sblz76eX2c5qQRBZvIAKVJKMvmTexK/5TbZne8TVylo=,tag:LdnqBwp+7eNDAQUvDt4f+g==,type:str]
+    pgp:
+        - created_at: "2026-12-11T16:21:49Z"
+          enc: |-
+            -----BEGIN PGP MESSAGE-----
+
+            hQIMA9AgVmznaOk7ARAAwaTsSROxaF51aL3ISIIqBFzQboDDiZjD8Uh9+8mS3AAH
+            PxWMHAcryG0TqR8WbwsMoKo1/C8+Wl3iHCf3Zxl8h5XRB/EoAFMz4k4BqzjUehsM
+            J/PfnoS1VTHJvfcZNkeHPZA5OEpToZCAzndkFs9QpOp63fIZVc4RIDbFRTbdu0zw
+            U4yCApOPls4aUHtARrRrIirZH9ZFpSZYI7u/enxbTimXTUBhSK0tKPEEXCnn9Mvm
+            ZP5LdTSGra+kT1hXR9UUUJEAeE5u9bkOkeoBsdc5n8HDArLq+osN5CTdFTfxbAl7
+            zgYa8exLs1Z0qtDFVzafH3jb9J7ArNdKXXRxodpRL4HCu/w4ZV7SyQNGRk7caRa+
+            0elrSpNP/lCAflQmx3GR3R8s3/wDE0o/ynqsU4yt8t2TXU3NgzXO9GJarDcgPj+O
+            DqCnsOS3M0x0hV2LGRIx5GbhkVjdlwBNjFojGF6mKXC7eeNZC1Qsbs3UFFQPT1/s
+            mYK/eB6ycE+pSWPIfdMwHLddbbuuHA0fZaAfHH6Q55uEhhGkrgznBmveVRgFEX/I
+            XOpmkCiUEocPoe/5rkEE7k9GiM3Vswd4kzgjZeVexdKiV3+cjZhZ/ItCVggJsPvI
+            HVm6m/N79d3YXRsZJaOroYB0u8QkA5ZxQ//XsARDbIw4RbQb75f3G6BQi9RRpCXS
+            XAGPf9b9y2yZ8WK+35FPhwT3SuNdrchd5pfPMZVkoOLq158A8gmzaBnOFsdITV06
+            baeGdH4lV67s25OYEEMiiQCGfFaZxT34wLKyJUju96QJUJH8vFuMpxkxmkhH
+            =R+TX
+            -----END PGP MESSAGE-----
+          fp: 04DAFCD9470A962A2F272984E5EB0DA32F3372AC
+        - created_at: "2026-12-11T16:21:49Z"
+          enc: |-
+            -----BEGIN PGP MESSAGE-----
+
+            hQIMAwSHi8yuDIZWAQ/+IOIQNIBa8dO31isHubAZ3+R/vGjroYxmYu2FhHeG13yn
+            LdLFKcl4jGrQEFzNWF3Z/ww8snAxgKMYGaVmaCNHlACsoDfhf1L7qETsWUUd7+BJ
+            FFFZK8fG1Oj1wBvC7H/6+vg8pEcRUGQ3D0qjPWczpi9HGQSN7t5bafzPPdynJG+v
+            r2a753qCOlERYELGIFhHGX3W1TZrMUfT7QX/ZRmL4XG9RgTMXPsVswICgiplXFMs
+            UqmJzbX8ywJYz/QsB2/Xdh+MHO3PB4E36jst+Q1jAcdoMT8mLK5+BOleXK6w5e45
+            bFtkNDmGe45n8qnTgq4bNcYkgDJJ5/c8oM3tDms/7m2rRZcQcsiAfxBeeMS+dZVh
+            2mOyk/CgvGThQjvErlroVEQMkDd4HOGHP1jh9d54M4NiLAv5IrWj3KIrURVqNxn0
+            X8XEsMsXNRarmTnAeRIDKmVKsG0UuCIXxR0SR4L3FTW5+6zBJiuNj0uRZR8cdziY
+            NWR28IigVH/xE0drOyFhQR7qdwJYSnHVE+Qlqb1bv8J16C2ADnln2szCD6AeAWhf
+            bLMJxZU29Ox3qk7KEt/teCVyJzv8VGWWGVQiQ5TvUGc0enSPX0mqQ5s43BXStSvf
+            pSalTBCXPPimB0yg7OygR5JEE+Idy4U2D3r0+QzocbzxtSkg6xTRzscWhglwC+LS
+            XAEWJmg08+N2JVFsGm3qvHW1cT4nB3xZI2dZA3FB+BjGr9iidWrU5rWDPmfdgtdR
+            V+tpgYZIcjg/IMK0+H58ljd8PGP395tIX35MAQ47kBgRUgZIkwKvZICtio7d
+            =N16x
+            -----END PGP MESSAGE-----
+          fp: 8A07D816280A983BBC35E85C280DB66A3E8C012E
+    encrypted_regex: ^(data|stringData|tls)$
+    version: 3.12.1
