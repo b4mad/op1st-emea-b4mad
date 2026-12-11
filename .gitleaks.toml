@@ -17,3 +17,18 @@ id = "generic-api-key"
 condition = "AND"
 paths = ['''(?i).*\.ya?ml$''']
 regexes = ['''^Ag[a-zA-Z0-9+/]{500,}={0,2}$''']
+# secretKeyRef to the Anubis signing key: the name of a Secret key, not its
+# value. Matched by content, because an entry in .gitleaksignore names a line
+# number and goes stale when the file grows.
+[[rules.allowlists]]
+condition = "AND"
+paths = ['''^manifests/applications/b4mad-forgejo/values-nostromo\.yaml$''']
+regexes = ['''^ED25519_PRIVATE_KEY_HEX$''']
+
+# password_check_lifetime = "240h0m0s" and the like: a duration, not a password.
+[[rules]]
+id = "hashicorp-tf-password"
+[[rules.allowlists]]
+condition = "AND"
+paths = ['''^manifests/applications/b4mad-zitadel/config/main\.tf$''']
+regexes = ['''^"?([0-9]+h)?[0-9]+m[0-9]+s"?$''']
