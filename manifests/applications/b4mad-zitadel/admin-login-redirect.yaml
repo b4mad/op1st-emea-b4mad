@@ -1,0 +1,131 @@
+# Redirects Login v2 on id-admin.… to id.b4mad.industries, keeping path and
+# query (bead op1st-emea-b4mad-b41).
+#
+# Why: WebAuthn binds a passkey to the RP ID, which is the host the browser
+# is on during registration. Login v2 served on id-admin.… produced passkeys
+# with rpID id-admin.…, which id.b4mad.industries can never use
+# ("WebAuthN begin login failed (WEBAU-4G8sw)": "Found no credentials for
+# user"). This happened to user llunved on 2026-12-12. Users log in only on
+# id.b4mad.industries.
+#
+# The Console stays on id-admin.… (admin-route.yaml). Its OIDC login lands
+# here, is redirected with ?authRequest=… intact, completes on
+# id.b4mad.industries, and Zitadel sends the browser back to the Console's
+# redirect URI. Passkey links the Console sends use the id-admin.… host
+# (url_template comes from the trigger origin) and are redirected as well.
+#
+# 302, not 308: browsers cache 308 indefinitely, so a revert would not reach
+# them.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: zitadel-admin-login-redirect
+data:
+  nginx.conf: |
+    worker_processes 1;
+    pid /tmp/nginx.pid;
+    error_log /dev/stderr warn;
+    events { worker_connections 256; }
+    http {
+      client_body_temp_path /tmp/client_temp;
+      proxy_temp_path       /tmp/proxy_temp;
+      fastcgi_temp_path     /tmp/fastcgi_temp;
+      uwsgi_temp_path       /tmp/uwsgi_temp;
+      scgi_temp_path        /tmp/scgi_temp;
+      # No access log: the query carries authRequest ids and passkey codes.
+      access_log off;
+      server_tokens off;
+      server {
+        listen 8080 default_server;
+        location = /healthz { return 200 "ok\n"; }
+        location / { return 302 https://id.b4mad.industries$request_uri; }
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zitadel-admin-login-redirect
+  labels:
+    app.kubernetes.io/name: zitadel-admin-login-redirect
+    app.kubernetes.io/component: redirect
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: zitadel-admin-login-redirect
+      app.kubernetes.io/component: redirect
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: zitadel-admin-login-redirect
+        app.kubernetes.io/component: redirect
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # No runAsUser: OpenShift's restricted-v2 SCC assigns one.
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nginx
+          # 1.30.6 (stable), by digest. Updates are manual.
+          image: docker.io/nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: zitadel-admin-login-redirect
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: zitadel-admin-login-redirect
+  labels:
+    app.kubernetes.io/name: zitadel-admin-login-redirect
+    app.kubernetes.io/component: redirect
+spec:
+  selector:
+    app.kubernetes.io/name: zitadel-admin-login-redirect
+    app.kubernetes.io/component: redirect
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

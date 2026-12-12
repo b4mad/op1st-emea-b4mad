@@ -41,7 +41,10 @@ spec:
             set:
               value: id-admin.apps.nostromo.erdgeschoss.b4mad.emea.operate-first.cloud
 ---
-# The Console's login redirects to Login v2 on the same host.
+# The Console's login goes to Login v2 on the same host. That path is
+# redirected to id.b4mad.industries (admin-login-redirect.yaml), so passkeys
+# are always registered with rpID id.b4mad.industries (bead
+# op1st-emea-b4mad-b41).
 apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
@@ -51,22 +54,9 @@ spec:
   path: /ui/v2/login
   to:
     kind: Service
-    name: zitadel-login
+    name: zitadel-admin-login-redirect
   port:
-    targetPort: http-server
+    targetPort: http
   tls:
     termination: edge
     insecureEdgeTerminationPolicy: Redirect
-  httpHeaders:
-    actions:
-      request:
-        - name: X-Zitadel-Instance-Host
-          action:
-            type: Set
-            set:
-              value: id.b4mad.industries
-        - name: X-Zitadel-Public-Host
-          action:
-            type: Set
-            set:
-              value: id-admin.apps.nostromo.erdgeschoss.b4mad.emea.operate-first.cloud
