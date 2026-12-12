@@ -45,6 +45,8 @@ resources:
 
   # Admin access (Console, gRPC/REST APIs) via the OpenShift router.
   - admin-route.yaml
+  # Login v2 on id-admin.… redirects to id.b4mad.industries (passkey RP ID).
+  - admin-login-redirect.yaml
 
   # Config as code: OpenTofu PostSync Job applying config/main.tf.
   - config-job.yaml
