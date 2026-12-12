@@ -1,0 +1,58 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: agent-pool-reaper
+spec:
+  # Hetzner bills every started hour, so a 10-minute sweep keeps the worst-case
+  # overrun of a forgotten server within the same billing hour as its expiry.
+  schedule: "*/10 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 300
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: reaper
+              image: nodejs
+              command: ["node", "/opt/reaper/reaper.mjs"]
+              env:
+                # Flip to "false" only after a few dry runs logged the
+                # decisions you expect. See README.md.
+                - name: DRY_RUN
+                  value: "true"
+                - name: MAX_TTL_HOURS
+                  value: "24"
+                - name: UNLABELED_GRACE_MINUTES
+                  value: "15"
+                - name: HCLOUD_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: hcloud-agent-pool
+                      key: token
+              volumeMounts:
+                - name: reaper
+                  mountPath: /opt/reaper
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                runAsNonRoot: true
+                capabilities:
+                  drop: ["ALL"]
+                seccompProfile:
+                  type: RuntimeDefault
+          volumes:
+            - name: reaper
+              configMap:
+                name: agent-pool-reaper

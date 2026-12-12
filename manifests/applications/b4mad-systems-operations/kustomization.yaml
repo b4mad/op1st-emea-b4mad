@@ -1,0 +1,29 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: b4mad-systems-operations
+
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/name: agent-pool-reaper
+      app.kubernetes.io/instance: erdgeschoss
+      app.kubernetes.io/managed-by: op1st-emea-b4mad
+
+resources:
+  - namespace.yaml
+  - resource_quota.yaml
+  - cronjob-agent-pool-reaper.yaml
+  # Hetzner API token of project `agent-pool` (token name `reaper-nostromo`).
+  # SOPS backup: hcloud-agent-pool.enc.yaml. See README.md for rotation.
+  - hcloud-agent-pool.yaml
+
+configMapGenerator:
+  - name: agent-pool-reaper
+    files:
+      - reaper.mjs
+
+images:
+  - name: nodejs
+    newName: registry.access.redhat.com/ubi9/nodejs-22-minimal
+    digest: sha256:7c874c530796d2ddad50fb52ca9288a0f08bdfa630fe0e8e6df3f775f94cbdfd

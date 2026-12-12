@@ -31,6 +31,7 @@ resources:
   - applications/b4mad-radicle.yaml
   - applications/b4mad-renovate.yaml
   - applications/b4mad-store-monitoring.yaml
+  - applications/b4mad-systems-operations.yaml
   - applications/b4mad-transactions-tekton.yaml
   - applications/b4mad-umami.yaml
   - applications/b4mad-zitadel.yaml
