@@ -65,3 +65,19 @@ Copy the agentsview block in `config/main.tf`:
   cookie secret) is reflected into namespace `nostromo-traffic`. nostromo-traffic
   is not in the Argo app-of-apps, so the pod cannot start until this Job has
   run once and reflector has copied the Secret.
+
+## Passkeys: register only on id.b4mad.industries, bead op1st-emea-b4mad-b41
+
+- WebAuthn binds a passkey to the RP ID, the host the browser is on at
+  registration. Only passkeys with rpID `id.b4mad.industries` work for login.
+- Login v2 on id-admin.… redirects to id.b4mad.industries
+  (`admin-login-redirect.yaml`), so passkeys registered during login are fine.
+- ⚠️ The Console's self-service page (`/ui/console/users/me`, add passkey)
+  runs on id-admin.… and still registers passkeys with rpID id-admin.…, which
+  fail at login with `WEBAU-4G8sw` "Found no credentials for user". Do not add
+  passkeys there, and do not send end users to the Console.
+- `https://id.b4mad.industries/ui/console/…` is a 404 on purpose: the tunnel
+  exposes login and OIDC only (user decision 2026-12-12: keep it that way).
+- Check a user's passkey RP IDs (read only):
+  `select payload->>'rpID' from eventstore.events2 where aggregate_id='<user id>'
+  and event_type='user.human.passwordless.token.added';` on the CNPG primary.
