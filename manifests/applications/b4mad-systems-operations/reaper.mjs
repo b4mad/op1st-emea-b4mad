@@ -57,7 +57,8 @@ async function listServers() {
 }
 
 function hourlyPrice(server) {
-  const loc = server.datacenter?.location?.name;
+  // Servers carry `location`; `datacenter` is gone from newer API responses.
+  const loc = server.location?.name ?? server.datacenter?.location?.name;
   const p = server.server_type?.prices?.find((x) => x.location === loc);
   const gross = Number(p?.price_hourly?.gross);
   return Number.isFinite(gross) ? gross : null;

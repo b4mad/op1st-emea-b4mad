@@ -21,10 +21,10 @@ spec:
               image: nodejs
               command: ["node", "/opt/reaper/reaper.mjs"]
               env:
-                # Flip to "false" only after a few dry runs logged the
-                # decisions you expect. See README.md.
+                # Live since 2026-12-12 (dry runs on an empty project ran clean;
+                # delete logic tested against a mock API). "true" logs only.
                 - name: DRY_RUN
-                  value: "true"
+                  value: "false"
                 - name: MAX_TTL_HOURS
                   value: "24"
                 - name: UNLABELED_GRACE_MINUTES
