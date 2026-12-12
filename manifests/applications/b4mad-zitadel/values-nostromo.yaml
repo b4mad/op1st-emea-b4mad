@@ -15,6 +15,14 @@
 
 replicaCount: 2
 
+# Newer than the chart's appVersion (chart 10.5.0 ships v4.19.2). v4.20.7
+# fixed Login v2 passkey ceremonies (zitadel#12495/#13168); v4.20.8 hardened
+# IdP flows to trusted public hosts. Keep zitadel and the login on the same
+# version. The setup Job migrates the database forward; a downgrade needs a
+# restore (bead op1st-emea-b4mad-b41).
+image:
+  tag: v4.22.0
+
 zitadel:
   # Our SealedSecret (zitadel-masterkey.yaml), key `masterkey`. The chart's own
   # masterkey Secret is a pre-install hook — exactly the lookup trap above.
@@ -130,6 +138,9 @@ metrics:
     enabled: true
 
 login:
+  # Same version as Zitadel (image.tag above).
+  image:
+    tag: v4.22.0
   annotations:
     argocd.argoproj.io/sync-wave: "3"
   configMap:
