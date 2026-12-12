@@ -68,3 +68,7 @@ resources:
   # or that file stops parsing, the whole op1st-gitops build fails, not just
   # this app.
   - https://git.b4mad.industries/goern/beads-tv/raw/branch/main/manifests/environment/nostromo/argocd-app.yaml
+  # wechsler (data pipeline for Bonn city data): one Application into b4mad-wechsler
+  # (AppProject b4mad), automated prune + selfHeal. Cluster and PVCs carry Prune=false.
+  # Same build-time remote-ref caveat as lage above.
+  - https://git.b4mad.industries/b4mad/wechsler/raw/branch/main/manifest/environment/nostromo/argocd-app.yaml
