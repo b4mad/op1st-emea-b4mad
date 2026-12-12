@@ -60,3 +60,23 @@ spec:
   tls:
     termination: edge
     insecureEdgeTerminationPolicy: Redirect
+---
+# Login v1's passwordless init page on id-admin.… would register passkeys with
+# rpID id-admin.… (the Console's "send me a link" lands here). Redirected and
+# rewritten to Login v2 on id.b4mad.industries (admin-login-redirect.yaml,
+# bead op1st-emea-b4mad-b41). Longest path wins over the zitadel-admin Route.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: zitadel-admin-passwordless-init
+spec:
+  host: id-admin.apps.nostromo.erdgeschoss.b4mad.emea.operate-first.cloud
+  path: /ui/login/login/passwordless/init
+  to:
+    kind: Service
+    name: zitadel-admin-login-redirect
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

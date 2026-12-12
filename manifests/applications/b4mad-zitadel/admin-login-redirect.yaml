@@ -14,6 +14,10 @@
 # redirect URI. Passkey links the Console sends use the id-admin.… host
 # (url_template comes from the trigger origin) and are redirected as well.
 #
+# The second Route (admin-route.yaml, zitadel-admin-passwordless-init) sends
+# Login v1's passwordless init path here as well; the rest of /ui/login on
+# id-admin.… is untouched.
+#
 # 302, not 308: browsers cache 308 indefinitely, so a revert would not reach
 # them.
 apiVersion: v1
@@ -38,6 +42,15 @@ data:
       server {
         listen 8080 default_server;
         location = /healthz { return 200 "ok\n"; }
+        # Login v1 passwordless init link, as sent by the Console's "send me a
+        # link" (SendMyPasswordlessLink). Zitadel builds it from the trigger
+        # origin and Login v1, ignoring login_v2.base_uri
+        # (internal/notification/handlers/user_notifier.go,
+        # passwordlessCodeTemplate). Rewritten to the Login v2 equivalent; the
+        # code is the same passwordless init code. Values stay URL-encoded.
+        location = /ui/login/login/passwordless/init {
+          return 302 https://id.b4mad.industries/ui/v2/login/passkey/set?userId=$arg_userID&organization=$arg_orgID&codeId=$arg_codeID&code=$arg_code;
+        }
         location / { return 302 https://id.b4mad.industries$request_uri; }
       }
     }
