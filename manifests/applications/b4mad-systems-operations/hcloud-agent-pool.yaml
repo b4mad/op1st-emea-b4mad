@@ -1,0 +1,15 @@
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  creationTimestamp: null
+  name: hcloud-agent-pool
+  namespace: b4mad-systems-operations
+spec:
+  encryptedData:
+    token: AgA+7SXoHImTWEEO+Wefr5ynWU9cCX+ORCR/3PYswclRUfS660n+CJcu8zM4l+lNHwEBDxQtJWKpkmQl5NG/AjgY327QXzVX0qRK+W1jic5USLYowMcZuYAkh53xp52SvL9bV9GIWkmK0xz1EQ0xmd7Nu//3XpM6mbqtiCQQI/QV4vN5WZyg1txyzIgHGHZh+EnSkS2OBD5HEjx6I0Qf1IMITwZtMtDB9HgGrDyRNNoQZ0WNYdX5n0LRqFdvRxvy6HzZjwAayJXEjxyPZ4qXDrJwBLJBMVFXwSCJ0bje900CfIQQ6VXMn3DuvnmaR/UO/Hxe6Ko3OoMSFgnbepb7AUJOI/b3YX/XhFbt6Tz+13fdUjLAn4kCVp6UpCBzkkKR5xsjbnJFhFK98/JRPQ6DIMZF0Bl3xFz9J3jUl0c3+FKwSPoJPZVUsQ+Xd6io1dqVDG/K0EayjJgssShbL16w5V17hm1GNkLzZow5X4/hfcEWBpzDDANSNxju8ej0fDHlg+FmnCe2m2rbRLF3UEz/KuiesBiDlbkmFNi3zbaEJ0WhsK3RzRONYl7o999WawJUjnTbJf86zayJhPyUhGikPrSCBYS7UkA6+xbFRLuMMIc8I8il3+0pHTdUhg5xg9LbaNRVfNGWnfLDQVyZv+36MfdnoClfyrSYsGIhOLnpFjkcKtPFmYRdbtWpFbp+OBRyedXk3BQlzJYx0r5hFJRc4XeYOqj6LJ3nGjaovJK2ep8fjXSnG0NGutusjNnyqcWv0zcfHzIeroZbt6Mg0wckEbMX
+  template:
+    metadata:
+      creationTimestamp: null
+      name: hcloud-agent-pool
+      namespace: b4mad-systems-operations
+---
