@@ -139,6 +139,22 @@ resource "zitadel_instance_trusted_domain" "admin" {
   domain      = var.admin_domain
 }
 
+# Login v2 on its public host, absolute, so Zitadel builds login redirects and
+# default link templates (passkey registration, email codes) for
+# id.b4mad.industries even when the request came in on the admin host.
+# Without base_uri it uses the request origin, and passkeys registered via
+# id-admin.… get rpID id-admin.…, unusable at login (bead
+# op1st-emea-b4mad-b41). required = true was already set at first setup.
+# The provider sends only changed fields, so other feature flags are not
+# touched. ⚠️ Never remove this resource: its delete calls
+# ResetInstanceFeatures, which also drops login_v2.required.
+resource "zitadel_instance_features" "default" {
+  login_v2 {
+    required = true
+    base_uri = "https://${var.zitadel_domain}/ui/v2/login"
+  }
+}
+
 # Dedicated mailbox on the Hetzner account (user decision 2026-11-19, bead
 # b1b.9), not the forge's or partitur's. Host is the Hetzner server name, not
 # a vanity name: the shared-hosting cert covers only that (see b4mad-forgejo
@@ -302,13 +318,13 @@ resource "kubernetes_config_map_v1" "clients" {
     partitur-webui-client-id = zitadel_application_oidc.partitur_webui.client_id
     # New client in org erdgeschoss; the webui switches to it (bead b1b.4).
     partitur-webui-client-id-erdgeschoss = zitadel_application_oidc.partitur_eg_webui.client_id
-    org-id-b4mad             = local.org_id
-    org-id-feeldata          = zitadel_org.migrated["feeldata"].id
-    org-id-git               = zitadel_org.migrated["git"].id
-    forgejo-client-id        = zitadel_application_oidc.forgejo.client_id
-    org-id-erdgeschoss       = zitadel_org.migrated["erdgeschoss"].id
-    agentsview-client-id     = zitadel_application_oidc.agentsview_eg.client_id
-    hermes-client-id         = zitadel_application_oidc.hermes_eg.client_id
+    org-id-b4mad                         = local.org_id
+    org-id-feeldata                      = zitadel_org.migrated["feeldata"].id
+    org-id-git                           = zitadel_org.migrated["git"].id
+    forgejo-client-id                    = zitadel_application_oidc.forgejo.client_id
+    org-id-erdgeschoss                   = zitadel_org.migrated["erdgeschoss"].id
+    agentsview-client-id                 = zitadel_application_oidc.agentsview_eg.client_id
+    hermes-client-id                     = zitadel_application_oidc.hermes_eg.client_id
   }
 }
 
@@ -1177,10 +1193,10 @@ resource "zitadel_application_oidc" "forgejo" {
 
   # Confidential client; Forgejo OAuth source `b4mad-id` (callback path
   # /user/oauth2/<source name>/callback).
-  app_type                    = "OIDC_APP_TYPE_WEB"
-  auth_method_type            = "OIDC_AUTH_METHOD_TYPE_BASIC"
-  response_types              = ["OIDC_RESPONSE_TYPE_CODE"]
-  grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"]
+  app_type         = "OIDC_APP_TYPE_WEB"
+  auth_method_type = "OIDC_AUTH_METHOD_TYPE_BASIC"
+  response_types   = ["OIDC_RESPONSE_TYPE_CODE"]
+  grant_types      = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"]
   # Two Forgejo sources share this client: b4mad-id (org git scope: public
   # Codeberg/GitHub users) and b4mad-staff (no org scope: existing users of
   # orgs b4mad/erdgeschoss, e.g. goern), user decision 2026-11-20.
