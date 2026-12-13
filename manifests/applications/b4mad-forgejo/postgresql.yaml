@@ -1,15 +1,23 @@
 ---
 # CloudNativePG cluster backing Forgejo (graduating off throwaway SQLite —
-# Systems-07w). Single instance: nostromo is a single-node cluster, so there
-# is no second node for an HA standby to land on. WAL + base backups go to the
-# nostromo-cnpg S3 bucket via the aws-creds SealedSecret.
+# Systems-07w). Two instances: a primary and one streaming standby, one per
+# nostromo node (bridge, river) via required pod anti-affinity, so losing a
+# node or a PVC does not lose the database. Backups run off the standby
+# (target: prefer-standby). WAL + base backups go to the nostromo-cnpg S3
+# bucket via the aws-creds SealedSecret.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
   creationTimestamp: null
   name: prod
 spec:
-  instances: 1
+  instances: 2
+  # "required": two instances on two nodes, so each node gets exactly one.
+  # A third instance would stay Pending; switch to "preferred" before adding it.
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
   bootstrap:
     initdb:
       database: forgejo

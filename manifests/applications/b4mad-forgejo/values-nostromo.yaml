@@ -559,10 +559,17 @@ extraInitVolumeMounts:
 # here, hence ~2.8x idle of headroom rather than a snug limit. If the pod
 # starts restarting with OOMKilled, raise the limit rather than chasing it in
 # Forgejo config.
+# CPU limit 750m added 2026-12-13. The explicit 100m CPU request matters: with
+# a limit but no request, Kubernetes sets the request equal to the limit and
+# would reserve 750m on the node. Git clones, archive generation and the bleve
+# indexer are CPU-bursty, so if those get slow, look at CPU throttling
+# (container_cpu_cfs_throttled_periods_total) before raising anything else.
 resources:
   requests:
+    cpu: 100m
     memory: 320Mi
   limits:
+    cpu: 750m
     memory: 768Mi
 
 # Raised 5Gi -> 10Gi -> 20Gi on 2026-07-28, 20Gi -> 32Gi on 2026-08-04 (at 54%,
