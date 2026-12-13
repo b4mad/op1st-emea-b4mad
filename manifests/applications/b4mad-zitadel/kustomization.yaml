@@ -89,3 +89,7 @@ configMapGenerator:
   - name: zitadel-cloudflared-config
     files:
       - config.yaml=tunnel-config.yaml
+  # nginx of the id-admin login redirect (admin-login-redirect.yaml).
+  - name: zitadel-admin-login-redirect
+    files:
+      - nginx.conf=admin-login-redirect.nginx.conf
