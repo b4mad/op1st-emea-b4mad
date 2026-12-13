@@ -72,8 +72,7 @@ Copy the agentsview block in `config/main.tf`:
   registration. Only passkeys with rpID `id.b4mad.industries` work for login.
 - Login v2 on id-admin.… redirects to id.b4mad.industries
   (`admin-login-redirect.yaml`), so passkeys registered during login are fine.
-- The Console's in-place "add passkey" (`AddMyPasswordless`, also
-  `AddMyPasswordlessLink`) would register with rpID id-admin.… and fail at
+- The Console's in-place "add passkey" (`AddMyPasswordless`) would register with rpID id-admin.… and fail at
   login with `WEBAU-3M9si`/`WEBAU-4G8sw`. The router answers it with 403
   (Route `zitadel-admin-block-add-passkey`). Register passkeys with
   "Registrierungslink senden" (v2, honours `login_v2.base_uri`) or the
