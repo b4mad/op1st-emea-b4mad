@@ -83,9 +83,10 @@ spec:
 ---
 # The Console's in-place "add passkey" call is refused with 403
 # (admin-login-redirect.nginx.conf): it would register the passkey with rpID
-# id-admin.…, unusable at login (bead op1st-emea-b4mad-b41). Prefix match, so
-# AddMyPasswordlessLink is caught as well. Longest path wins over
-# zitadel-admin.
+# id-admin.…, unusable at login (bead op1st-emea-b4mad-b41). The router matches the path
+# as a whole segment, not a string prefix: AddMyPasswordlessLink is NOT
+# caught (verified 2026-12-13; its link is rewritten to v2 anyway). Longest
+# path wins over zitadel-admin.
 apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
