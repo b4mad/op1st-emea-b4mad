@@ -72,10 +72,15 @@ Copy the agentsview block in `config/main.tf`:
   registration. Only passkeys with rpID `id.b4mad.industries` work for login.
 - Login v2 on id-admin.… redirects to id.b4mad.industries
   (`admin-login-redirect.yaml`), so passkeys registered during login are fine.
-- ⚠️ The Console's self-service page (`/ui/console/users/me`, add passkey)
-  runs on id-admin.… and still registers passkeys with rpID id-admin.…, which
-  fail at login with `WEBAU-4G8sw` "Found no credentials for user". Do not add
-  passkeys there, and do not send end users to the Console.
+- The Console's in-place "add passkey" (`AddMyPasswordless`, also
+  `AddMyPasswordlessLink`) would register with rpID id-admin.… and fail at
+  login with `WEBAU-3M9si`/`WEBAU-4G8sw`. The router answers it with 403
+  (Route `zitadel-admin-block-add-passkey`). Register passkeys with
+  "Registrierungslink senden" (v2, honours `login_v2.base_uri`) or the
+  Console's "send me a link" (v1 link, rewritten to v2 by the redirect nginx).
+- Hardware keys need a FIDO2 PIN: passkey login requires user verification
+  (`userVerification: 1`); without a PIN the assertion fails with
+  `WEBAU-3M9si` (goern's YubiKey, 2026-12-12).
 - `https://id.b4mad.industries/ui/console/…` is a 404 on purpose: the tunnel
   exposes login and OIDC only (user decision 2026-12-12: keep it that way).
 - Check a user's passkey RP IDs (read only):

@@ -18,43 +18,13 @@
 # Login v1's passwordless init path here as well; the rest of /ui/login on
 # id-admin.… is untouched.
 #
+# nginx.conf comes from admin-login-redirect.nginx.conf through the
+# configMapGenerator in kustomization.yaml: the hash suffix rolls the pod on
+# every change (a subPath mount never sees updates; bead
+# op1st-emea-b4mad-3pt).
+#
 # 302, not 308: browsers cache 308 indefinitely, so a revert would not reach
 # them.
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: zitadel-admin-login-redirect
-data:
-  nginx.conf: |
-    worker_processes 1;
-    pid /tmp/nginx.pid;
-    error_log /dev/stderr warn;
-    events { worker_connections 256; }
-    http {
-      client_body_temp_path /tmp/client_temp;
-      proxy_temp_path       /tmp/proxy_temp;
-      fastcgi_temp_path     /tmp/fastcgi_temp;
-      uwsgi_temp_path       /tmp/uwsgi_temp;
-      scgi_temp_path        /tmp/scgi_temp;
-      # No access log: the query carries authRequest ids and passkey codes.
-      access_log off;
-      server_tokens off;
-      server {
-        listen 8080 default_server;
-        location = /healthz { return 200 "ok\n"; }
-        # Login v1 passwordless init link, as sent by the Console's "send me a
-        # link" (SendMyPasswordlessLink). Zitadel builds it from the trigger
-        # origin and Login v1, ignoring login_v2.base_uri
-        # (internal/notification/handlers/user_notifier.go,
-        # passwordlessCodeTemplate). Rewritten to the Login v2 equivalent; the
-        # code is the same passwordless init code. Values stay URL-encoded.
-        location = /ui/login/login/passwordless/init {
-          return 302 https://id.b4mad.industries/ui/v2/login/passkey/set?userId=$arg_userID&organization=$arg_orgID&codeId=$arg_codeID&code=$arg_code;
-        }
-        location / { return 302 https://id.b4mad.industries$request_uri; }
-      }
-    }
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:

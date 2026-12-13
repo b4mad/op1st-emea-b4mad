@@ -80,3 +80,24 @@ spec:
   tls:
     termination: edge
     insecureEdgeTerminationPolicy: Redirect
+---
+# The Console's in-place "add passkey" call is refused with 403
+# (admin-login-redirect.nginx.conf): it would register the passkey with rpID
+# id-admin.…, unusable at login (bead op1st-emea-b4mad-b41). Prefix match, so
+# AddMyPasswordlessLink is caught as well. Longest path wins over
+# zitadel-admin.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: zitadel-admin-block-add-passkey
+spec:
+  host: id-admin.apps.nostromo.erdgeschoss.b4mad.emea.operate-first.cloud
+  path: /zitadel.auth.v1.AuthService/AddMyPasswordless
+  to:
+    kind: Service
+    name: zitadel-admin-login-redirect
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
