@@ -11,8 +11,9 @@ running on the **nostromo** OpenShift cluster in namespace
 > daily `ScheduledBackup` at 05:00. Accounts and repos here can be relied upon
 > by automation.
 >
-> ⚠️ nostromo is a single node, so the cluster runs `instances: 1` — there is
-> no HA standby. Durability comes from the S3 backups, not from replication.
+> The cluster runs `instances: 2`: a primary and a streaming standby, one on
+> each nostromo node (bridge, river). The S3 backups remain the durability
+> baseline; the standby covers node or PVC loss without a restore.
 
 ## At a glance
 
