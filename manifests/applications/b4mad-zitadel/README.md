@@ -64,6 +64,21 @@ git and outside Argo's tracking. There is deliberately no human admin in
 `FirstInstance`: its first password would have to live in the ConfigMap.
 Human administrators are created by config-as-code using `iam-admin`.
 
+### Rotating the `iam-admin-pat` Secret
+
+The PAT Secret `iam-admin-pat` (key `pat`) is created by Zitadel's setup Job and
+is **not in git** (no SOPS source; `helm.sh/resource-policy: keep`). Consumers
+read it on demand: the PostSync `zitadel-config` Job (`TF_VAR_bootstrap_pat`)
+and `scripts/forgejo-keycloak-to-zitadel.py`; no pod needs a restart.
+Rotated 2026-12-14 (op1st-emea-b4mad-tl2) after exposure in an agent transcript:
+
+1. With the old PAT, `POST /management/v1/users/<iam-admin id>/pats` (same
+   expiry, 2029-01-01) on the `id-admin` route; keep the returned token out of
+   argv and logs.
+2. Verify the new token (`GET /auth/v1/users/me`), then patch the Secret.
+3. `DELETE /management/v1/users/<id>/pats/<old pat id>` with the new token and
+   confirm `pats/_search` lists only the new one.
+
 ## First sync
 
 Run and watched by hand on 2026-11-19, then automated sync was turned on.
