@@ -273,7 +273,7 @@ gitea:
       # unauthenticated asymmetric-amplification DoS vector — a tiny GET makes
       # the single Forgejo pod spawn git-archive + gzip and write a tarball to
       # the shared 32Gi PVC, and archive/clone bursts are already the spiky
-      # consumer that risks OOMKill against the hard 768Mi memory limit. Does
+      # consumer that risks OOMKill against the hard memory limit (1Gi since 2026-12-15). Does
       # NOT affect `git clone`, raw single-file download, or release attachments.
       DISABLE_DOWNLOAD_SOURCE_ARCHIVES: true
     actions:
@@ -417,6 +417,17 @@ gitea:
   podAnnotations:
     op1st.b4mad.net/restart-hash: fa604fbbe7df
 
+  # Readiness tolerance (2026-12-15). With the chart default (timeout 1s,
+  # failureThreshold 3) a ~30s stall of /api/healthz — 3.8s router lines under
+  # a burst of anonymous registry pulls, memory at 96% of the limit — takes the
+  # pod out of the Service and the router answers 503 for git, API and the
+  # registry alike. 5s x 5 at period 10s still removes a truly hung pod after
+  # ~50s. Only these two keys are overridden; httpGet and delays stay at the
+  # chart defaults. Liveness is deliberately untouched (0 restarts in 2 days).
+  readinessProbe:
+    timeoutSeconds: 5
+    failureThreshold: 5
+
 # Expose Forgejo's built-in git-SSH via a fixed NodePort so the erdgeschoss
 # gateway can forward external :2222 to it (no LoadBalancer/MetalLB on this
 # single-node cluster). Chain:
@@ -552,9 +563,15 @@ extraInitVolumeMounts:
     mountPath: /custom-templates
     readOnly: true
 
+# 2026-12-15: memory limit 768Mi -> 1Gi, request 320Mi -> 512Mi, CPU limit
+# 750m -> 1500m, after 24h of Prometheus data (op1st-emea-b4mad PR body has the
+# queries): working set peaked at 737Mi (96% of 768Mi, RSS 487Mi + page cache
+# 495Mi), and the forgejo container was CFS-throttled 11.8% of periods on
+# average, 33% at p95, 49% at peak while using only ~0.2 CPU at p95 — bursty
+# usage hitting the 750m ceiling stalls /api/healthz.
 # Gitea container resources. Set 2026-08-03: the pod ran unbounded until now,
 # sitting at ~276Mi RSS idle, so the request is pinned just above that and the
-# limit at 768Mi. ⚠️ A memory limit is a hard OOMKill boundary, not throttling
+# limit at 768Mi (raised to 1Gi 2026-12-15). ⚠️ A memory limit is a hard OOMKill boundary, not throttling
 # — the bleve code indexer and archive/clone bursts are the spiky consumers
 # here, hence ~2.8x idle of headroom rather than a snug limit. If the pod
 # starts restarting with OOMKilled, raise the limit rather than chasing it in
@@ -567,10 +584,10 @@ extraInitVolumeMounts:
 resources:
   requests:
     cpu: 100m
-    memory: 320Mi
+    memory: 512Mi
   limits:
-    cpu: 750m
-    memory: 768Mi
+    cpu: 1500m
+    memory: 1Gi
 
 # Raised 5Gi -> 10Gi -> 20Gi on 2026-07-28, 20Gi -> 32Gi on 2026-08-04 (at 54%,
 # 10.7G of 19.9G), 32Gi -> 64Gi on 2026-08-24, 64Gi -> 96Gi on 2026-10-03: the
@@ -770,6 +787,11 @@ extraContainers:
         port: anubis-metrics
       initialDelaySeconds: 2
       periodSeconds: 10
+      # 5s x 5 (default 1s x 3): the sidecar shares the pod's Ready condition
+      # with forgejo, so one slow /healthz answer is a site-wide 503.
+      # Anubis itself is fine: 0.3% throttling, 87Mi of 256Mi working set.
+      timeoutSeconds: 5
+      failureThreshold: 5
     resources:
       requests:
         cpu: 250m
