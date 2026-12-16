@@ -62,6 +62,10 @@ resources:
   # build-time remote-ref caveat: an unreachable or unparseable file here breaks
   # the whole op1st-gitops build.
   - https://git.b4mad.industries/machdenstaat/bonn.biz/raw/branch/main/manifest/environment/nostromo/argocd-app.yaml
+  # bonn-biz-research: the researcher and its relay in their own namespace
+  # machdenstaat-bonn-biz-research (lage-60cmb.2). Same build-time remote-ref caveat:
+  # merge this only after the file exists on bonn.biz main.
+  - https://git.b4mad.industries/machdenstaat/bonn.biz/raw/branch/main/manifest/environment/nostromo-research/argocd-app.yaml
   # beads-tv: the CRT-phosphor beads dashboard, syncing into b4mad-forgejo
   # alongside forgejo and matrixa. Same remote-ref pattern as lage above —
   # kustomize fetches this at BUILD time, so if git.b4mad.industries is down
