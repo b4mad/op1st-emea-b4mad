@@ -1454,14 +1454,8 @@ resource "kubernetes_secret_v1" "mas_oidc" {
           claims_imports = {
             subject = { template = "{{ user.sub }}" }
             localpart = {
-              action = "require"
-              # TEMPORARY (op1st-emea-b4mad-b1b.6.3): lets goern's first Zitadel login attach
-              # to the EXISTING MAS user goern instead of failing with "User exists".
-              # ⚠️ While set, any Zitadel user allowed into this app whose preferred_username
-              # equals an existing MAS username can take that account over. Remove this line
-              # right after the link exists, then re-seal.
-              on_conflict = "add"
-              template    = "{{ user.preferred_username }}"
+              action   = "require"
+              template = "{{ user.preferred_username }}"
             }
             displayname = {
               action   = "suggest"
