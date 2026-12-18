@@ -1333,3 +1333,142 @@ resource "zitadel_trigger_actions" "forgejo_groups_b4mad_access_token" {
   trigger_type = "TRIGGER_TYPE_PRE_ACCESS_TOKEN_CREATION"
   action_ids   = [zitadel_action.forgejo_groups_b4mad.id]
 }
+
+# Matrix Authentication Service (MAS) upstream login, bead op1st-emea-b4mad-b1b.6.3 ---
+#
+# Replaces the Keycloak realm erdgeschoss as the upstream OIDC provider of
+# prod-matrix-authentication-service in namespace b4mad-matrix. Added NEXT TO
+# Keycloak first; Keycloak is removed in a separate change once goern has
+# logged in through this app.
+#
+# The provider id is a ULID chosen here and used twice: in the redirect URI below
+# and in the MAS fragment. Change it and both must move together.
+#
+# ⚠️ MAS owns the Matrix identity: an existing MAS user keeps its MXID and is
+# joined to a Zitadel user through upstream_oauth_links (provider id + sub). The
+# Keycloak link of goern does NOT carry over, it needs a relink or a fresh link.
+#
+# Access: erdgeschoss users plus goern (org b4mad), nobody else, like store-1
+# and traffic-app. project_role_check refuses everyone without a grant.
+#
+# The Job writes the finished MAS fragment into Secret mas-zitadel-oidc (key
+# mas-config-fragment.yaml). It is not applied to b4mad-matrix from here: it is
+# read with oc, piped into kubeseal and committed to b4mad/b4mad-matrix as a
+# SealedSecret, so the client secret is never shown or written to disk.
+
+variable "mas_url" {
+  type    = string
+  default = "https://account.matrix.erdgeschoss.b4mad.net"
+}
+
+locals {
+  mas_provider_id = "01MA58NDTJD9TKKCZZ7TM39E00"
+}
+
+resource "zitadel_project" "mas_eg" {
+  org_id                 = local.erdgeschoss_org_id
+  name                   = "matrix-mas"
+  project_role_assertion = true
+  project_role_check     = true
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "zitadel_project_role" "mas_eg_user" {
+  project_id   = zitadel_project.mas_eg.id
+  org_id       = local.erdgeschoss_org_id
+  role_key     = "user"
+  display_name = "User (may sign in to Matrix)"
+}
+
+resource "zitadel_application_oidc" "mas_eg" {
+  project_id = zitadel_project.mas_eg.id
+  org_id     = local.erdgeschoss_org_id
+  name       = "matrix-mas"
+
+  # Confidential client: MAS holds the secret (client_secret_basic).
+  app_type                  = "OIDC_APP_TYPE_WEB"
+  auth_method_type          = "OIDC_AUTH_METHOD_TYPE_BASIC"
+  response_types            = ["OIDC_RESPONSE_TYPE_CODE"]
+  grant_types               = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"]
+  redirect_uris             = ["${var.mas_url}/upstream/callback/${local.mas_provider_id}"]
+  post_logout_redirect_uris = ["${var.mas_url}/"]
+  # MAS reads preferred_username, name and email from the ID token.
+  id_token_userinfo_assertion = true
+  id_token_role_assertion     = true
+  access_token_role_assertion = false
+  access_token_type           = "OIDC_TOKEN_TYPE_BEARER"
+  version                     = "OIDC_VERSION_1_0"
+  dev_mode                    = false
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "zitadel_user_grant" "mas_eg_erdgeschoss" {
+  for_each   = toset(data.zitadel_human_users.erdgeschoss.user_ids)
+  org_id     = local.erdgeschoss_org_id
+  project_id = zitadel_project.mas_eg.id
+  user_id    = each.value
+  role_keys  = [zitadel_project_role.mas_eg_user.role_key]
+}
+
+resource "zitadel_project_grant" "mas_eg_to_b4mad" {
+  org_id         = local.erdgeschoss_org_id
+  project_id     = zitadel_project.mas_eg.id
+  granted_org_id = local.org_id
+  role_keys      = [zitadel_project_role.mas_eg_user.role_key]
+}
+
+resource "zitadel_user_grant" "admin_mas_eg" {
+  org_id           = local.org_id
+  project_id       = zitadel_project.mas_eg.id
+  project_grant_id = zitadel_project_grant.mas_eg_to_b4mad.id
+  user_id          = zitadel_human_user.admin.id
+  role_keys        = [zitadel_project_role.mas_eg_user.role_key]
+}
+
+# Zitadel returns the client secret only at creation. Key names: client_id,
+# client_secret for reference, mas-config-fragment.yaml is what gets sealed.
+resource "kubernetes_secret_v1" "mas_oidc" {
+  metadata {
+    name      = "mas-zitadel-oidc"
+    namespace = var.namespace
+  }
+  data = {
+    client_id     = zitadel_application_oidc.mas_eg.client_id
+    client_secret = zitadel_application_oidc.mas_eg.client_secret
+    "mas-config-fragment.yaml" = yamlencode({
+      upstream_oauth2 = {
+        providers = [{
+          id                         = local.mas_provider_id
+          human_name                 = "Zitadel (b4mad)"
+          issuer                     = "https://id.b4mad.industries"
+          client_id                  = zitadel_application_oidc.mas_eg.client_id
+          client_secret              = zitadel_application_oidc.mas_eg.client_secret
+          token_endpoint_auth_method = "client_secret_basic"
+          scope                      = "openid profile email"
+          claims_imports = {
+            subject = { template = "{{ user.sub }}" }
+            localpart = {
+              action   = "require"
+              template = "{{ user.preferred_username }}"
+            }
+            displayname = {
+              action   = "suggest"
+              template = "{{ user.name }}"
+            }
+            email = {
+              action                 = "suggest"
+              template               = "{{ user.email }}"
+              set_email_verification = "always"
+            }
+          }
+        }]
+      }
+    })
+  }
+}
