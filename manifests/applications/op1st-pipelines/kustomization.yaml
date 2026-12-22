@@ -30,6 +30,7 @@ resources:
   - repositories/forgejo-b4mad-wechsler.yaml
   - repositories/forgejo-b4mad-hash-b4mad-op1st.yaml
   - repositories/forgejo-machdenstaat-lage.yaml
+  - repositories/forgejo-machdenstaat-bonn-akteure.yaml
   - repositories/forgejo-machdenstaat-oparl-lite-2.yaml
   - repositories/forgejo-agentic-forges-forge-agents.yaml
   - repositories/github-com-b4mad-op1st-emea-b4mad.yaml

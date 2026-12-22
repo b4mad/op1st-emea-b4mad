@@ -1,0 +1,28 @@
+# CI of the public graph machdenstaat/bonn-akteure: one PipelineRun per pull
+# request to main (.tekton/on-pr.yaml there), two small Node tasks, no secret,
+# no volume.
+#
+# Same pattern as forgejo-machdenstaat-oparl-lite-2: Secret forgejo-b4mad for
+# token and webhook. The forge already sends the events of this repository to
+# the controller; until this CR exists they end in "cannot find a repository
+# match". PaC checks the sender's permission with that token, so its account
+# (b4mad-gitops) needs Admin on machdenstaat/bonn-akteure.
+apiVersion: pipelinesascode.tekton.dev/v1alpha1
+kind: Repository
+metadata:
+  name: forgejo-machdenstaat-bonn-akteure
+  labels:
+    app.kubernetes.io/part-of: bonn-akteure
+spec:
+  url: https://git.b4mad.industries/machdenstaat/bonn-akteure
+  git_provider:
+    type: forgejo
+    url: https://git.b4mad.industries
+    secret:
+      name: forgejo-b4mad
+      key: provider.token
+    webhook_secret:
+      name: forgejo-b4mad
+      key: webhook.secret
+  # Two runs at a time; PaC queues the excess, it does not fail it.
+  concurrency_limit: 2
