@@ -1,0 +1,78 @@
+# Forgejo's "dynamic" settings live in the DB table system_setting, and a row
+# there silently overrides app.ini. That hid a config change for months: git
+# said Gravatar was off, the forge kept using it. This fails when a row
+# disagrees with values-nostromo.yaml. A missing row is fine (app.ini applies).
+#
+# Alerting: ForgejoSettingsDrift* in monitoring.yaml.
+# Run once now:
+#   oc -n b4mad-forgejo create job --from=cronjob/forgejo-settings-drift forgejo-settings-drift-manual
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: forgejo-settings-drift
+spec:
+  schedule: "23 6 * * *"
+  # UTC or omitted, never a named zone — see backup-cronjob.yaml.
+  timeZone: UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: check
+              image: ghcr.io/cloudnative-pg/postgresql:18.4-system-trixie
+              env:
+                # Must match gitea.config.picture in values-nostromo.yaml.
+                - name: EXPECT_DISABLE_GRAVATAR
+                  value: "false"
+                - name: EXPECT_ENABLE_FEDERATED_AVATAR
+                  value: "true"
+                - name: PGHOST
+                  value: prod-rw
+                - name: PGDATABASE
+                  value: forgejo
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: prod-app
+                      key: username
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: prod-app
+                      key: password
+                - name: PGOPTIONS
+                  value: "-c default_transaction_read_only=on"
+              command: ["sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  drift=$(psql -X -At -v ON_ERROR_STOP=1 \
+                    -v gravatar="${EXPECT_DISABLE_GRAVATAR}" \
+                    -v federated="${EXPECT_ENABLE_FEDERATED_AVATAR}" <<'SQL'
+                  SELECT s.setting_key || ' is ' || s.setting_value || ', git says ' || e.value
+                  FROM system_setting s
+                  JOIN (VALUES ('picture.disable_gravatar', :'gravatar'),
+                               ('picture.enable_federated_avatar', :'federated')) AS e(key, value)
+                    ON s.setting_key = e.key
+                  WHERE lower(s.setting_value) <> e.value;
+                  SQL
+                  )
+                  if [ -n "${drift}" ]; then
+                    echo "FAIL: ${drift}" >&2
+                    exit 1
+                  fi
+                  echo "OK: live settings match git"
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi

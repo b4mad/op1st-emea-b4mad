@@ -43,6 +43,9 @@ resources:
   # the header of this file for the outage that proved it.
   - mail-probe-cronjob.yaml
 
+  # Fails when the DB's dynamic settings no longer match values-nostromo.yaml.
+  - settings-drift-cronjob.yaml
+
   # In-cluster borg image: ImageStream + Tekton build pipeline.
   # borg-pipelinerun.yaml is deliberately NOT listed (generateName —
   # a build is started manually with `oc create -f`).
