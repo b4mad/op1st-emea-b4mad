@@ -1,9 +1,14 @@
 # Scheduled logical backup of the Forgejo test instance.
 #
 # A daily CronJob runs `forgejo dump` (app-consistent archive: DB + repos +
-# LFS + attachments + packages + config) into a DEDICATED backup PVC, keeping
+# LFS + attachments + config) into a DEDICATED backup PVC, keeping
 # the last archive only. This is the same forgejo image the app runs, mounting
 # the live data PVC read-only.
+#
+# ⚠️ PACKAGE DATA IS NOT BACKED UP (--skip-package-data, decided 2026-12-28).
+# The registry holds essentially cached build output; what matters is the
+# source and its tags, which are in the repos. It was 61G of a 68G dump.
+# After a restore, rebuild/republish — see docs/backup-restore.md.
 #
 # ⚠️ LOCAL RETENTION IS 1, DELIBERATELY. This PVC is a staging area for the
 # off-site borg push (offsite-cronjob.yaml), which is where deep history
@@ -189,8 +194,9 @@ spec:
                   OUT="/backup/forgejo-${TS}.tar.zst"
                   echo "== dumping to ${OUT} (db: prod-rw) =="
                   # --skip-index: bleve code index is rebuildable, don't archive it
+                  # --skip-package-data: build output, not backed up (see header)
                   if ! forgejo dump -c "${CONF}" \
-                         --type tar.zst --tempdir /tmp --skip-index -q -f "${OUT}"; then
+                         --type tar.zst --tempdir /tmp --skip-index --skip-package-data -q -f "${OUT}"; then
                     # A partial archive is worse than none: offsite-cronjob.yaml
                     # ships the NEWEST file in /backup, and would happily push
                     # this truncated one and call it a success.
