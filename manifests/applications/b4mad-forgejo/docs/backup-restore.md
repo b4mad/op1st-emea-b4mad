@@ -8,7 +8,8 @@ For the nostromo test instance (namespace `b4mad-forgejo`).
 |---|---|---|
 | SQLite DB (`forgejo.db` + WAL) | PVC `gitea-shared-storage` `/data/forgejo.db` | dump / snapshot |
 | Git repositories | `/data/git/gitea-repositories` | dump / snapshot |
-| LFS, attachments, packages, avatars | `/data/gitea/…` | dump / snapshot |
+| LFS, attachments, avatars | `/data/gitea/…` | dump / snapshot |
+| Package registry files | `/data/packages` | **nothing** — rebuild from source |
 | `app.ini` | `/data/gitea/conf/app.ini` (rendered by the chart) | dump; also reproducible from helm values |
 | Helm values | `values-nostromo.yaml` | **git** |
 | Secrets (oauth, GPG signing) | SOPS `*.enc.yaml` → k8s Secrets | **git** (SOPS) |
@@ -37,8 +38,14 @@ oc -n b4mad-forgejo get pods -l job-name=forgejo-backup-manual     # watch
 ```
 
 Each archive contains `app.ini`, the database (`forgejo-db.sql`), the
-repositories, and the data dir (LFS/attachments/packages). The bleve code
+repositories, and the data dir (LFS/attachments). The bleve code
 index is skipped (`--skip-index`) — it is rebuildable.
+
+**Package data is not backed up** (`--skip-package-data`): container images and
+other packages are build output. After a restore the database still lists them,
+but pulls fail until they are rebuilt and pushed again from the source tags.
+Build tool images come first (e.g. `release-tools`), since pipelines pull them.
+Anything published only here and not rebuildable is lost.
 
 > ⚠️ **Scope: same-node only.** Dumps land on `lvms-vg1`, the same disk as the
 > data PVC. This protects against accidental deletion, a bad upgrade, or app
@@ -53,7 +60,7 @@ index is skipped (`--skip-index`) — it is rebuildable.
 ```bash
 POD=$(oc -n b4mad-forgejo get pod -l app.kubernetes.io/name=forgejo -o jsonpath='{.items[0].metadata.name}')
 oc -n b4mad-forgejo exec "$POD" -c forgejo -- \
-  forgejo dump -c /data/gitea/conf/app.ini --type tar.zst --skip-index -f /tmp/forgejo-dump.tar.zst
+  forgejo dump -c /data/gitea/conf/app.ini --type tar.zst --skip-index --skip-package-data -f /tmp/forgejo-dump.tar.zst
 oc -n b4mad-forgejo cp "$POD:/tmp/forgejo-dump.tar.zst" ./forgejo-dump.tar.zst -c forgejo
 ```
 
@@ -88,7 +95,7 @@ authoritative procedure: <https://forgejo.org/docs/latest/admin/backup-and-resto
 3. **Unpack the archive into the PVC** (via a maintenance pod mounting
    `gitea-shared-storage`, as in the queue-fix pattern):
    - repositories → `/data/git/gitea-repositories/`
-   - `data/` → `/data/gitea/` (attachments, avatars, lfs, packages)
+   - `data/` → `/data/gitea/` (attachments, avatars, lfs)
    - database: `sqlite3 /data/forgejo.db < forgejo-db.sql` (or drop in the
      dumped DB file). `app.ini` is already provided by the chart — no need to
      restore it.
