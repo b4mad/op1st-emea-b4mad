@@ -72,7 +72,14 @@ spec:
       # every run since 10-05 failed (offsite refused stale data in turn). Live
       # /data is 42.4G, 35.8G of it /data/packages. Peak need is now ~110G;
       # 160Gi tolerates a single dump of ~64G.
-      storage: 160Gi
+      #
+      # 160Gi -> 320Gi on 2026-12-28 (op1st-emea-b4mad-vie): the 12-20 dump was
+      # 63.8Gi, preflight wanted 95.7Gi free with only 95.0Gi available. 320Gi
+      # tolerates a single dump of ~128Gi. ⚠️ lvms-vg1 is THIN (overprovision
+      # 10x), so "free" as reported by CSIStorageCapacity is virtual: check
+      # topolvm_thinpool_data_percent before growing again (bridge was at 54%
+      # of ~838Gi). The growth itself is what needs fixing, not the volume.
+      storage: 320Gi
 ---
 apiVersion: batch/v1
 kind: CronJob
