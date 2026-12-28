@@ -58,11 +58,10 @@ spec:
             - name: mailer-check
               image: docker.io/library/python:3-alpine
               env:
+                # TEMPORARY, same override as Forgejo's in values-nostromo.yaml
+                # (op1st-emea-b4mad-vja). Back to forgejo-mailer-creds/host after.
                 - name: SMTP_HOST
-                  valueFrom:
-                    secretKeyRef:
-                      name: forgejo-mailer-creds
-                      key: host
+                  value: mail.your-server.de
                 - name: SMTP_USER
                   valueFrom:
                     secretKeyRef:

@@ -168,6 +168,13 @@ gitea:
   # passes these straight into the init-app-ini container, where
   # config_environment.sh turns FORGEJO__<SECTION>__<KEY> into app.ini entries.
   additionalConfigFromEnvs:
+    # ⚠️ TEMPORARY (2026-12-28, op1st-emea-b4mad-vja): www49.your-server.de
+    # drops SMTP from our public IPv4 and from node bridge's IPv6. This
+    # overrides SMTP_ADDR from the forgejo-mailer Secret. Remove it (and the
+    # matching SMTP_HOST in mailer-check-cronjob.yaml) once Hetzner lifts the
+    # block.
+    - name: FORGEJO__MAILER__SMTP_ADDR
+      value: mail.your-server.de
     - name: FORGEJO__DATABASE__PASSWD
       valueFrom:
         secretKeyRef:
