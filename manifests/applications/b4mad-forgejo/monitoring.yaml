@@ -529,3 +529,38 @@ spec:
               likely being locked out of git.b4mad.industries. Check whether
               DIFFICULTY was raised or the image bumped recently, and consider
               the ingress `port: http` bypass while investigating.
+
+---
+# Settings drift (settings-drift-cronjob.yaml). No leaf-prometheus label, same
+# reason as forgejo-mailer: these are kube-state-metrics series.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: forgejo-settings-drift
+spec:
+  groups:
+    - name: forgejo-settings-drift
+      rules:
+        - alert: ForgejoSettingsDrift
+          expr: >-
+            kube_job_status_failed{namespace="b4mad-forgejo", job_name=~"forgejo-settings-drift-.*"} > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "#B4mad Forge live settings differ from git"
+            description: >-
+              The DB table system_setting overrides app.ini and no longer matches
+              values-nostromo.yaml (or the check could not run). See
+              `oc -n b4mad-forgejo logs job/<job-name>`.
+        - alert: ForgejoSettingsDriftStale
+          expr: >-
+            time() - kube_cronjob_status_last_successful_time{namespace="b4mad-forgejo", cronjob="forgejo-settings-drift"}
+            > 26 * 3600
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "#B4mad Forge settings drift check has not succeeded recently"
+            description: >-
+              Check `oc -n b4mad-forgejo get cronjob forgejo-settings-drift`.

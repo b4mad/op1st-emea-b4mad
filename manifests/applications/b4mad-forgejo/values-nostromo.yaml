@@ -217,21 +217,19 @@ gitea:
       # still switch themes from their settings.
       DEFAULT_THEME: forgejo-dark
     picture:
-      # No external avatar lookups. Users without an uploaded picture get
-      # Forgejo's locally generated identicon; nothing leaves the instance.
+      # External avatar services are allowed (decided 2026-12-28): a visitor's
+      # browser is sent to Gravatar (Automattic, USA) or a Libravatar host with
+      # a hash of the e-mail address.
       #
-      # Changed 2026-08-06 (was: Gravatar on, federated avatars on). Both
-      # resolve an avatar by sending a hash of the user's EMAIL ADDRESS to a
-      # third party — Gravatar means Automattic Inc. in the USA, federated
-      # avatars mean whatever host the profile names. That is a disclosure of
-      # personal data (and a third-country transfer) bought for nothing but a
-      # nicer default picture. Cheaper to not do it than to paper it over in
-      # the Datenschutzerklärung.
+      # ⚠️ These two are dynamic settings: rows in the DB table system_setting
+      # OVERRIDE this file. Changing them here alone does nothing on a running
+      # instance — change them in Site Administration too.
+      # cronjob forgejo-settings-drift (settings-drift-cronjob.yaml) fails when
+      # the two disagree; keep its EXPECT_* values in step with these.
       #
-      # ⚠️ Keep these in sync with privacy.html in home-template.configmap.yaml
-      # — the page states that no external avatar service is contacted.
-      DISABLE_GRAVATAR: true
-      ENABLE_FEDERATED_AVATAR: false
+      # ⚠️ Keep privacy.html in home-template.configmap.yaml in sync.
+      DISABLE_GRAVATAR: false
+      ENABLE_FEDERATED_AVATAR: true
     # Server-side commit signing. `signing.existingSecret` below imports the
     # GPG private key into gpgHome; this section tells Forgejo what to sign.
     # Identity must match the key's UID (Forgejo <forgejo@b4mad.net>).
@@ -415,7 +413,7 @@ gitea:
   # pre-commit hook of the same name fails the commit if it is stale, so a
   # policy edit and the pod roll that makes it real land in one commit.
   podAnnotations:
-    op1st.b4mad.net/restart-hash: fa604fbbe7df
+    op1st.b4mad.net/restart-hash: 1a93d349631f
 
   # Readiness tolerance (2026-12-15). With the chart default (timeout 1s,
   # failureThreshold 3) a ~30s stall of /api/healthz — 3.8s router lines under
