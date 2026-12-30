@@ -75,6 +75,7 @@ project, which keeps this repo pure GitOps.
 | `op1st-site-operator` | `site-operator@b4mad.net` | `write:repository,read:organization,read:user` | `forgejo-agent-op1st-site-operator.enc.yaml` | ssh+gpg |
 | `hermes` | `hermes@b4mad.net` | `write:repository,write:issue,read:organization,read:user` | `forgejo-agent-hermes.enc.yaml` | ssh+gpg |
 | `bonn-akteure` | `bonn-akteure@machdenstaat.de` | `write:repository`, token limited to `machdenstaat/bonn-akteure-inbox` | `forgejo-agent-bonn-akteure.enc.yaml` | ssh+gpg |
+| `lage-editor-agent` | `lage-editor-agent@machdenstaat.de` | `write:repository`, token limited to its fork `lage-editor-agent/lage` | `forgejo-agent-lage-editor-agent.enc.yaml` | ssh+gpg |
 
 ⚠️ `b4mad-release-agent` was renamed from `b4mad-release-bot` on 2026-07-30 and
 backfilled with keys on 2026-07-31, so it no longer belongs to the unsigned set
@@ -99,6 +100,11 @@ where its CronJob does not exist yet. That job must mount only the `token` key.
 The repository limit does not cover the SSH key, which has the full access of
 the account: write on every `machdenstaat` repository through the team `agents`.
 
+`lage-editor-agent` has no SealedSecret sibling here. Its token is also
+`FORGEJO_EDITOR_TOKEN` in the fnox of `machdenstaat/bonn.biz`, which seals it for
+the cluster; rotate both together. The SSH key has the same wide access as the
+one of `bonn-akteure`, so never mount it.
+
 ### Org memberships (not captured by `forge-org-sync.sh`)
 
 That script replays **Codeberg's** structure, where these bots do not exist —
@@ -113,6 +119,7 @@ so bot memberships have no declarative source and must be recorded here.
 | `b4mad-release-agent` | `b4mad` | `cyborgs` (added 2026-11-06 to push `b4mad/wechsler-*` container packages; the team has package write and no repos attached, so any repo added to it later also gives this agent code write) |
 | `op1st-site-operator` | `operate-first` | team not recorded — membership confirmed via `/api/v1/user/orgs` as the agent, 2026-08-06 |
 | `bonn-akteure` | `machdenstaat` | `agents` (added 2026-12-11 by goern; write on all repositories of the organisation) |
+| `lage-editor-agent` | `machdenstaat` | `agents` (added 2026-12-30 by goern; write on all repositories of the organisation) |
 
 ⚠️ `op1st-site-operator` holds **admin** on
 `operate-first/op1st-emea-b4mad-nostromo-site-state` (verified 2026-08-06), but
