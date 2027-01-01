@@ -1,0 +1,29 @@
+# Petah runs outside the cluster with a token that lasts 8 hours. This lets it ask for the next one with the
+# current one, so that no person's login is needed. The only write in Petah's permissions.
+#
+# resourceNames limits it to Petah's own ServiceAccount: it cannot get a token for another identity.
+#
+# ⚠️ Whoever holds a valid token of Petah can renew it for as long as this Role exists. To cut that off, delete
+# the ServiceAccount petah: every token issued for it becomes invalid. Argo CD creates it again with a new UID.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: petah-token-renew
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts/token"]
+    resourceNames: ["petah"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: petah-token-renew
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: petah-token-renew
+subjects:
+  - kind: ServiceAccount
+    name: petah
+    namespace: op1st-petah
