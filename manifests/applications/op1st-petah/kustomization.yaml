@@ -16,3 +16,4 @@ resources:
   - namespace.yaml
   - serviceaccount.yaml
   - rbac.yaml
+  - token-renew.yaml

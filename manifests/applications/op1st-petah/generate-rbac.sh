@@ -31,7 +31,7 @@ DENY='^(secrets|oauthaccesstokens\.oauth\.openshift\.io|oauthauthorizetokens\.oa
 #     users, identities and groups (the deny list in generate-rbac.sh), and
 #   * every subresource: no pod logs, no exec, no port-forward, no proxy.
 #
-# No write verb anywhere.
+# No write verb here. The one write, a new token for itself, is in token-renew.yaml.
 #
 # ⚠️ What Petah reads, it sends to its model gateway. ConfigMaps, the spec of
 # every workload and every custom resource of every tenant are readable here.

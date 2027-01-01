@@ -2,7 +2,7 @@
 
 The ServiceAccount of Petah, the platform engineer agent (pronouns: it/they), on nostromo. Petah reads
 the alerts in the Matrix alert room and investigates each: what the alert's rule says, what changed in
-the cluster, what the cause is. For that it reads the cluster, and changes nothing.
+the cluster, what the cause is. For that it reads the cluster, and changes nothing. Its one write is a new token for itself.
 
 | Object | What |
 | --- | --- |
@@ -11,6 +11,7 @@ the cluster, what the cause is. For that it reads the cluster, and changes nothi
 | ClusterRole `petah-reader` | `get`, `list`, `watch` on every resource the cluster serves, except the deny list and every subresource |
 | ClusterRoleBinding `petah-reader` | binds the role to `petah`, in all namespaces |
 | ClusterRoleBinding `petah-cluster-monitoring-view` | OpenShift's `cluster-monitoring-view`: Petah may query the Thanos querier for metrics and firing alerts |
+| Role and RoleBinding `petah-token-renew` | `create` on `serviceaccounts/token`, for the ServiceAccount `petah` only: Petah renews its own token |
 
 ## What Petah cannot read
 
@@ -49,6 +50,14 @@ export PETAH_KUBE_API=https://api.nostromo.erdgeschoss.b4mad.emea.operate-first.
 export PETAH_KUBE_TOKEN=$(oc create token petah -n op1st-petah --duration=8h)
 ```
 
+With a valid token Petah can get the next one itself (`token-renew.yaml`); a person is needed only for the
+first one, or after the last one has expired. So a stolen token can be renewed too. To make every token
+invalid, delete the ServiceAccount; Argo CD creates it again:
+
+```sh
+oc delete serviceaccount petah -n op1st-petah
+```
+
 ## Check the permission
 
 Petah checks it itself: `fnox exec -- node main.ts selftest` in the `petah` repo. By hand:
@@ -60,4 +69,6 @@ oc auth can-i list deployments.apps -A --as=$sa              # yes
 oc auth can-i get pods --subresource=log -A --as=$sa         # no
 oc auth can-i list secrets -A --as=$sa                       # no
 oc auth can-i delete pods -A --as=$sa                        # no
+oc auth can-i create serviceaccounts/petah --subresource=token -n op1st-petah --as=$sa    # yes
+oc auth can-i create serviceaccounts/default --subresource=token -n op1st-petah --as=$sa  # no
 ```
