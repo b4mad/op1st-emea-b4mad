@@ -106,6 +106,17 @@ Check that the dump can be read. It must list the tables, and the number must no
 oc exec -i -n NS PRIMARY -c postgres -- pg_restore --list < CL-DATABASE.dump | grep -c 'TABLE DATA'
 ```
 
+It can end with `broken pipe`: `--list` stops reading after the table of contents. That is harmless when the number
+is right. To read the whole dump once, and count the rows it holds:
+
+```sh
+oc exec -i -n NS PRIMARY -c postgres -- pg_restore --file=- < CL-DATABASE.dump \
+  | awk '/^COPY /{t++; c=1; next} /^\\\.$/{c=0; next} c{r++} END{print t " tables, " r " rows"}'
+```
+
+With PostGIS the dump has fewer rows than the database: the 8500 rows of `spatial_ref_sys` come with the extension
+and are not dumped.
+
 The dump holds all data of the application: keep it off shared disks, and delete it when the cluster is healthy
 and has a backup. It does not hold roles and their passwords; `pg_dumpall --globals-only` does.
 
