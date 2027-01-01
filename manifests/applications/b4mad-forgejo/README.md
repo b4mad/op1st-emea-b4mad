@@ -76,6 +76,11 @@ project, which keeps this repo pure GitOps.
 | `hermes` | `hermes@b4mad.net` | `write:repository,write:issue,read:organization,read:user` | `forgejo-agent-hermes.enc.yaml` | ssh+gpg |
 | `bonn-akteure` | `bonn-akteure@machdenstaat.de` | `write:repository`, token limited to `machdenstaat/bonn-akteure-inbox` | `forgejo-agent-bonn-akteure.enc.yaml` | ssh+gpg |
 | `lage-editor-agent` | `lage-editor-agent@machdenstaat.de` | `write:repository`, token limited to its fork `lage-editor-agent/lage` | `forgejo-agent-lage-editor-agent.enc.yaml` | ssh+gpg |
+| `petah` | `petah@b4mad.net` | `write:repository,read:user` | `forgejo-agent-petah.enc.yaml` | ssh+gpg |
+
+⚠️ `petah` works from its own fork and must stay without a team and without collaborator
+rights here: `main` of this repo is not protected (checked 2027-01-01) and Argo CD deploys
+it, so write access would let the agent merge its own change into the cluster.
 
 ⚠️ `b4mad-release-agent` was renamed from `b4mad-release-bot` on 2026-07-30 and
 backfilled with keys on 2026-07-31, so it no longer belongs to the unsigned set
