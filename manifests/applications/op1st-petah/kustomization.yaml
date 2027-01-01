@@ -1,5 +1,5 @@
-# Petah's ServiceAccount and his read-only permission on events.
-# Petah himself does not run here yet: there is no Deployment. See README.md.
+# Petah's ServiceAccount and its read-only permission on events, alert rules and alert routing.
+# Petah itself does not run here yet: there is no Deployment. See README.md.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: op1st-petah

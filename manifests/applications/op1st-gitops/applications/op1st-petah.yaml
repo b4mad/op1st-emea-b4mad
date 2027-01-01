@@ -1,4 +1,4 @@
-# Petah's ServiceAccount and his cluster-wide read-only permission on events.
+# Petah's ServiceAccount and its cluster-wide read-only permission on events, PrometheusRules and AlertmanagerConfigs.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
