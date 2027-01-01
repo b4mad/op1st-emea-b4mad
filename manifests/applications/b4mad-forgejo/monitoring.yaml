@@ -156,7 +156,7 @@ spec:
       rules:
         - alert: ForgejoMailerCheckFailing
           expr: >-
-            kube_job_status_failed{namespace="b4mad-forgejo", job_name=~"forgejo-mailer-check-.*"} > 0
+            kube_job_status_failed{namespace="b4mad-forgejo", job_name=~"forgejo-mailer-check-.*"} > 0 unless on(namespace, job_name) (kube_job_status_start_time{namespace="b4mad-forgejo", job_name=~"forgejo-mailer-check-.*"} < on(namespace) group_left() max by(namespace) (kube_job_status_completion_time{namespace="b4mad-forgejo", job_name=~"forgejo-mailer-check-.*"}))
           for: 5m
           labels:
             severity: warning
@@ -202,7 +202,7 @@ spec:
         #   probe red + SMTP red    -> relay/mailbox problem, start there
         - alert: ForgejoMailProbeFailing
           expr: >-
-            kube_job_status_failed{namespace="b4mad-forgejo", job_name=~"forgejo-mail-probe-.*"} > 0
+            kube_job_status_failed{namespace="b4mad-forgejo", job_name=~"forgejo-mail-probe-.*"} > 0 unless on(namespace, job_name) (kube_job_status_start_time{namespace="b4mad-forgejo", job_name=~"forgejo-mail-probe-.*"} < on(namespace) group_left() max by(namespace) (kube_job_status_completion_time{namespace="b4mad-forgejo", job_name=~"forgejo-mail-probe-.*"}))
           for: 5m
           labels:
             severity: warning
@@ -424,7 +424,7 @@ spec:
 
         - alert: ForgejoOffsiteJobFailed
           expr: >-
-            kube_job_status_failed{namespace="b4mad-forgejo", job_name=~"forgejo-offsite-.*"} > 0
+            kube_job_status_failed{namespace="b4mad-forgejo", job_name=~"forgejo-offsite-.*"} > 0 unless on(namespace, job_name) (kube_job_status_start_time{namespace="b4mad-forgejo", job_name=~"forgejo-offsite-.*"} < on(namespace) group_left() max by(namespace) (kube_job_status_completion_time{namespace="b4mad-forgejo", job_name=~"forgejo-offsite-.*"}))
           for: 5m
           labels:
             severity: warning
