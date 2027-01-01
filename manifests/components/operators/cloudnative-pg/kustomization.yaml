@@ -8,3 +8,4 @@ resources:
   - pod-monitor.yaml
   - subscription.yaml
   - cluster-monitoring.yaml
+  - plugin-barman-cloud/
