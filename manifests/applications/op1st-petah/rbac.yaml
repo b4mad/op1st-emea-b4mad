@@ -1,19 +1,31 @@
-# Everything Petah may do at the API: read events, in every namespace.
+# Everything Petah may do at the API: read, in every namespace,
 #
-# Only the core API group. Petah reads /api/v1/events; the same events are
-# also served as events.k8s.io/v1, which he does not call and does not get.
+#   * events (core API group), and
+#   * PrometheusRule and AlertmanagerConfig (monitoring.coreos.com): the alert
+#     rules behind the alerts it comments on, and where those alerts are routed.
+#
 # No write verb, and no other resource: no pods, no logs, no secrets.
+# Events are also served as events.k8s.io/v1; Petah reads /api/v1/events and
+# does not get the second group.
 #
-# ⚠️ Event messages are text that workloads and controllers write, and Petah
-# sends the ones he reads to his model gateway. Names of namespaces, pods,
-# images and nodes of every tenant leave the cluster that way.
+# This does not let Petah ask Alertmanager or Prometheus which alerts fire:
+# that is their own HTTP API, behind its own permission.
+#
+# ⚠️ What Petah reads, it sends to its model gateway. Event messages are text
+# that workloads write, and they carry the names of namespaces, pods, images
+# and nodes of every tenant. An AlertmanagerConfig can hold a receiver URL
+# written inline (a webhook with a token in its path) instead of a Secret
+# reference; such a URL is readable here.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: petah-events-reader
+  name: petah-reader
 rules:
   - apiGroups: [""]
     resources: ["events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["monitoring.coreos.com"]
+    resources: ["prometheusrules", "alertmanagerconfigs"]
     verbs: ["get", "list", "watch"]
 ---
 # Bound to the one named ServiceAccount, not to the namespace's group:
@@ -21,11 +33,11 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: petah-events-reader
+  name: petah-reader
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: petah-events-reader
+  name: petah-reader
 subjects:
   - kind: ServiceAccount
     name: petah

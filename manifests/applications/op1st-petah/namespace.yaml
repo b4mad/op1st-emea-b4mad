@@ -3,7 +3,7 @@ kind: Namespace
 metadata:
   annotations:
     openshift.io/display-name: "Petah"
-    openshift.io/description: "Petah, the platform engineer agent: reads the alerts in the Matrix alert room and comments on each. This namespace holds his ServiceAccount; his only cluster permission is to read events."
+    openshift.io/description: "Petah, the platform engineer agent: reads the alerts in the Matrix alert room and comments on each. This namespace holds its ServiceAccount; its only cluster permission is to read events, PrometheusRules and AlertmanagerConfigs."
   labels:
     b4mad.operate-first.cloud/owner: goern.b4mad.net
     argocd.argoproj.io/managed-by: op1st-gitops
