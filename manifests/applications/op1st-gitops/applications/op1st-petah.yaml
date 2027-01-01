@@ -1,0 +1,23 @@
+# Petah's ServiceAccount and his cluster-wide read-only permission on events.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: op1st-petah
+  namespace: op1st-gitops
+spec:
+  destination:
+    namespace: op1st-petah
+    server: https://api.nostromo.erdgeschoss.b4mad.emea.operate-first.cloud:6443
+  # op1st, not b4mad: the b4mad AppProject may create a Namespace but no
+  # ClusterRole and no ClusterRoleBinding; op1st lists both.
+  project: op1st
+  source:
+    path: manifests/applications/op1st-petah
+    # The `.git` suffix is deliberate: op1st constrains sourceRepos, and this
+    # is the exact string it lists.
+    repoURL: https://github.com/b4mad/op1st-emea-b4mad.git
+    targetRevision: main
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

@@ -38,6 +38,7 @@ resources:
   - applications/b4mad-zitadel.yaml
   - applications/hausmeister.yaml
   - applications/op1st-etcd-backup.yaml
+  - applications/op1st-petah.yaml
   # feeldata migrated off codeberg.org 2026-07-28; the b4mad forge is now
   # primary. Kustomize fetches these at build time, so a bad URL here breaks
   # the whole op1st-gitops build, not just feeldata.
