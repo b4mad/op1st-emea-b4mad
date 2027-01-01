@@ -17,3 +17,4 @@ resources:
   - serviceaccount.yaml
   - rbac.yaml
   - token-renew.yaml
+  - silence.yaml

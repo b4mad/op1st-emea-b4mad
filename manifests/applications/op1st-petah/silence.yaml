@@ -1,0 +1,34 @@
+# Petah silences an alert for 24 hours when the operator reacts with the eyes emoji in the alert's thread.
+# Alertmanager has no acknowledge; a silence is the nearest thing.
+#
+# get reads alerts and silences, create sets a silence, delete ends one. OpenShift's own Role
+# monitoring-alertmanager-edit would give every verb.
+#
+# ⚠️ Alertmanager cannot narrow this to single alerts: the right covers every alert of the cluster. What Petah
+# may silence (the operator's reaction, one alert in one namespace, 24 hours, never critical, never Watchdog) is
+# enforced in Petah's code (petah repo, petah-dma.7), not here.
+#
+# A ClusterRole, because the AppProject op1st deploys no namespaced object into openshift-monitoring. The
+# resource name `main` keeps it to the Alertmanager there, the only one with that name.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: petah-silence
+rules:
+  - apiGroups: ["monitoring.coreos.com"]
+    resources: ["alertmanagers/api"]
+    resourceNames: ["main"]
+    verbs: ["get", "create", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: petah-silence
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: petah-silence
+subjects:
+  - kind: ServiceAccount
+    name: petah
+    namespace: op1st-petah

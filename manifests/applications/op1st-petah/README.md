@@ -2,7 +2,8 @@
 
 The ServiceAccount of Petah, the platform engineer agent (pronouns: it/they), on nostromo. Petah reads
 the alerts in the Matrix alert room and investigates each: what the alert's rule says, what changed in
-the cluster, what the cause is. For that it reads the cluster, and changes nothing. Its one write is a new token for itself.
+the cluster, what the cause is. For that it reads the cluster, and changes nothing. It writes two things only: a new
+token for itself, and a silence in Alertmanager when the operator asks for it.
 
 | Object | What |
 | --- | --- |
@@ -12,6 +13,7 @@ the cluster, what the cause is. For that it reads the cluster, and changes nothi
 | ClusterRoleBinding `petah-reader` | binds the role to `petah`, in all namespaces |
 | ClusterRoleBinding `petah-cluster-monitoring-view` | OpenShift's `cluster-monitoring-view`: Petah may query the Thanos querier for metrics and firing alerts |
 | Role and RoleBinding `petah-token-renew` | `create` on `serviceaccounts/token`, for the ServiceAccount `petah` only: Petah renews its own token |
+| ClusterRole and ClusterRoleBinding `petah-silence` | `get`, `create`, `delete` on `alertmanagers/api` `main`: Petah silences an alert for 24 hours on the operator's reaction. ⚠️ The right covers every alert; the limits are in Petah's code |
 
 ## What Petah cannot read
 
@@ -69,6 +71,7 @@ oc auth can-i list deployments.apps -A --as=$sa              # yes
 oc auth can-i get pods --subresource=log -A --as=$sa         # no
 oc auth can-i list secrets -A --as=$sa                       # no
 oc auth can-i delete pods -A --as=$sa                        # no
+oc auth can-i create alertmanagers.monitoring.coreos.com/main --subresource=api -n openshift-monitoring --as=$sa  # yes
 oc auth can-i create serviceaccounts/petah --subresource=token -n op1st-petah --as=$sa    # yes
 oc auth can-i create serviceaccounts/default --subresource=token -n op1st-petah --as=$sa  # no
 ```
