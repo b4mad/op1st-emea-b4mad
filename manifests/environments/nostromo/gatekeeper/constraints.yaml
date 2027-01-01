@@ -164,6 +164,7 @@ spec:
   parameters:
     repos:
       - "ghcr.io/cloudnative-pg/cloudnative-pg"
+      - "ghcr.io/cloudnative-pg/plugin-barman-cloud"
       - "registry.connect.redhat.com/enterprisedb"
 ---
 apiVersion: constraints.gatekeeper.sh/v1beta1
