@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Analyse a CloudNativePG cluster, conclude a next action, optionally apply it.
 
-    cnpg-repair.py NAMESPACE CLUSTER            # analyse only (default)
-    cnpg-repair.py NAMESPACE CLUSTER --apply    # delete a diverged replica
+    cnpg-repair.py CLUSTER [-n NAMESPACE]            # analyse only (default)
+    cnpg-repair.py CLUSTER [-n NAMESPACE] --apply    # delete a diverged replica
 
 Conclusions:
   none         all instances are ready
@@ -196,8 +196,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("namespace")
     parser.add_argument("cluster")
+    parser.add_argument(
+        "-n", "--namespace", default="default", help="namespace of the cluster (default: %(default)s)"
+    )
     parser.add_argument("--context", help="kubeconfig context (default: current)")
     parser.add_argument("--apply", action="store_true", help="carry out a 'rebuild'")
     args = parser.parse_args(argv)
