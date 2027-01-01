@@ -321,7 +321,7 @@ spec:
       rules:
         - alert: ForgejoBackupJobFailed
           expr: >-
-            kube_job_status_failed{namespace="b4mad-forgejo", job_name=~"forgejo-backup-.*"} > 0
+            kube_job_status_failed{namespace="b4mad-forgejo", job_name=~"forgejo-backup-.*"} > 0 unless on(namespace, job_name) (kube_job_status_start_time{namespace="b4mad-forgejo", job_name=~"forgejo-backup-.*"} < on(namespace) group_left() max by(namespace) (kube_job_status_completion_time{namespace="b4mad-forgejo", job_name=~"forgejo-backup-.*"}))
           for: 5m
           labels:
             severity: critical
