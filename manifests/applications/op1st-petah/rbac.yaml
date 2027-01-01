@@ -1,0 +1,32 @@
+# Everything Petah may do at the API: read events, in every namespace.
+#
+# Only the core API group. Petah reads /api/v1/events; the same events are
+# also served as events.k8s.io/v1, which he does not call and does not get.
+# No write verb, and no other resource: no pods, no logs, no secrets.
+#
+# ⚠️ Event messages are text that workloads and controllers write, and Petah
+# sends the ones he reads to his model gateway. Names of namespaces, pods,
+# images and nodes of every tenant leave the cluster that way.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: petah-events-reader
+rules:
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+---
+# Bound to the one named ServiceAccount, not to the namespace's group:
+# another ServiceAccount in op1st-petah does not get the permission.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: petah-events-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: petah-events-reader
+subjects:
+  - kind: ServiceAccount
+    name: petah
+    namespace: op1st-petah

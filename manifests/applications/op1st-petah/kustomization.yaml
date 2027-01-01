@@ -1,0 +1,18 @@
+# Petah's ServiceAccount and his read-only permission on events.
+# Petah himself does not run here yet: there is no Deployment. See README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: op1st-petah
+
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/name: petah
+      app.kubernetes.io/part-of: op1st-petah
+      app.kubernetes.io/managed-by: op1st-emea-b4mad
+      b4mad.operate-first.cloud/owner: goern.b4mad.net
+
+resources:
+  - namespace.yaml
+  - serviceaccount.yaml
+  - rbac.yaml
